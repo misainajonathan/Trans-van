@@ -60,8 +60,8 @@ CREATE TABLE reservations (
     id             INTEGER PRIMARY KEY AUTOINCREMENT,
     client_id      INTEGER NOT NULL,
     utilisateur_id INTEGER NOT NULL,                  -- employé qui a saisi la réservation
-    statut         TEXT    NOT NULL DEFAULT 'en_attente'
-                   CHECK (statut IN ('en_attente', 'confirmee', 'annulee')),
+    statut         TEXT    NOT NULL DEFAULT 'brouillon'
+                   CHECK (statut IN ('brouillon', 'validee', 'terminee', 'annulee')),
     cree_le        TEXT    NOT NULL DEFAULT (datetime('now')),
     FOREIGN KEY (client_id)      REFERENCES clients(id)      ON DELETE RESTRICT,
     FOREIGN KEY (utilisateur_id) REFERENCES utilisateurs(id) ON DELETE RESTRICT

@@ -1,0 +1,212 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controller;
+
+use App\Model\ReservationModel;
+use flight\Engine;
+
+class ReservationController
+{
+    /** @var Engine */
+    private $app;
+
+    /** @var ReservationModel */
+    private $modele;
+
+    public function __construct(Engine $app, ReservationModel $modele)
+    {
+        $this->app = $app;
+        $this->modele = $modele;
+    }
+
+    public function liste(): void
+    {
+        $this->app->render('reservations/liste', [
+            'reservations' => $this->modele->lister(),
+        ]);
+    }
+
+    public function formulaire(): void
+    {
+        $this->app->render('reservations/nouveau', [
+            'clients' => $this->modele->clients(),
+        ]);
+    }
+
+    public function creer(): void
+    {
+        $clientId = $this->postInt('client_id');
+        $user = $this->currentUser();
+        if ($clientId < 1 || $user === null) {
+            $this->app->halt(400, 'Client ou utilisateur invalide.');
+            return;
+        }
+
+        $id = $this->modele->creer($clientId, $user['id']);
+        if ($id === false) {
+            $this->app->halt(400, 'Client introuvable.');
+            return;
+        }
+
+        $this->app->redirect('/reservations/' . $id);
+    }
+
+    /**
+     * @param string|int $id
+     */
+    public function detail($id): void
+    {
+        $reservation = $this->modele->trouver($id);
+        if ($reservation === false) {
+            $this->app->notFound();
+            return;
+        }
+
+        $editable = $this->peutModifier($reservation)
+            && $reservation['statut'] === 'brouillon';
+        $this->app->render('reservations/detail', [
+            'r' => $reservation,
+            'lignes' => $this->modele->lignes($id),
+            'trajets' => $this->modele->trajets(),
+            'editable' => $editable,
+            'gestionnaire' => $this->estGestionnaire(),
+            'peutModifier' => $this->peutModifier($reservation),
+        ]);
+    }
+
+    /**
+     * @param string|int $id
+     */
+    public function ajouterLigne($id): void
+    {
+        $reservation = $this->modele->trouver($id);
+        if ($reservation === false) {
+            $this->app->notFound();
+            return;
+        }
+        if (!$this->peutModifier($reservation) || $reservation['statut'] !== 'brouillon') {
+            $this->app->halt(403, 'Accès interdit.');
+            return;
+        }
+
+        $quantite = $this->postInt('quantite');
+        $trajetId = $this->postInt('trajet_id');
+        if ($quantite < 1 || $trajetId < 1
+            || !$this->modele->ajouterLigne($id, $trajetId, $quantite)
+        ) {
+            $this->app->halt(400, 'Quantité invalide ou trajet fermé/introuvable.');
+            return;
+        }
+
+        $this->app->redirect('/reservations/' . $id);
+    }
+
+    /**
+     * @param string|int $id
+     * @param string|int $ligneId
+     */
+    public function supprimerLigne($id, $ligneId): void
+    {
+        $reservation = $this->modele->trouver($id);
+        if ($reservation === false) {
+            $this->app->notFound();
+            return;
+        }
+        if (!$this->peutModifier($reservation) || $reservation['statut'] !== 'brouillon') {
+            $this->app->halt(403, 'Accès interdit.');
+            return;
+        }
+        if (!$this->modele->supprimerLigne($id, $ligneId)) {
+            $this->app->halt(404, 'Ligne de réservation introuvable.');
+            return;
+        }
+
+        $this->app->redirect('/reservations/' . $id);
+    }
+
+    /**
+     * @param string|int $id
+     */
+    public function statut($id): void
+    {
+        $reservation = $this->modele->trouver($id);
+        if ($reservation === false) {
+            $this->app->notFound();
+            return;
+        }
+
+        $nouveau = $this->postString('statut');
+        $ancien = (string) $reservation['statut'];
+        $peutModifier = $this->peutModifier($reservation);
+        $estGestionnaire = $this->estGestionnaire();
+
+        $autorise = ($nouveau === 'validee' && $ancien === 'brouillon' && $peutModifier)
+            || ($nouveau === 'terminee' && $ancien === 'validee' && $estGestionnaire)
+            || ($nouveau === 'annulee'
+                && in_array($ancien, ['brouillon', 'validee'], true)
+                && $estGestionnaire);
+
+        if (!$autorise) {
+            $this->app->halt(403, 'Action interdite.');
+            return;
+        }
+
+        $this->modele->changerStatut($id, $nouveau);
+        $this->app->redirect('/reservations/' . $id);
+    }
+
+    private function estGestionnaire(): bool
+    {
+        $user = $this->currentUser();
+
+        return $user !== null
+            && in_array($user['role'], ['gestionnaire', 'administrateur'], true);
+    }
+
+    /**
+     * @param array<string, mixed> $reservation
+     */
+    private function peutModifier(array $reservation): bool
+    {
+        $user = $this->currentUser();
+
+        return $user !== null
+            && ($this->estGestionnaire() || (int) $reservation['utilisateur_id'] === $user['id']);
+    }
+
+    /**
+     * @return array{id: int, role: string}|null
+     */
+    private function currentUser(): ?array
+    {
+        $user = $_SESSION['utilisateur'] ?? null;
+        if (!is_array($user)
+            || !isset($user['id'], $user['role'])
+            || !is_numeric($user['id'])
+            || !is_string($user['role'])
+        ) {
+            return null;
+        }
+
+        return [
+            'id' => (int) $user['id'],
+            'role' => $user['role'],
+        ];
+    }
+
+    private function postInt(string $key): int
+    {
+        $value = $this->postString($key);
+
+        return ctype_digit($value) ? (int) $value : 0;
+    }
+
+    private function postString(string $key): string
+    {
+        $value = $this->app->request()->data->$key;
+
+        return is_string($value) || is_int($value) ? (string) $value : '';
+    }
+}

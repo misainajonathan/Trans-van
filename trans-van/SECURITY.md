@@ -82,6 +82,7 @@ When adding pages with third-party scripts, styles, or iframes, **update CSP del
 - Do not store passwords in plain text; use `password_hash` / `password_verify` (or a maintained auth library).
 - Auth and client form POSTs use `SameSite=Lax` session cookies and `AuthOriginMiddleware` checks the `Origin` (or fallback `Referer`) against the request origin. Keep this protection on all cookie-session state-changing forms. This project intentionally does not use a CSRF token for these forms.
 - Client routes are gated by `RoleMiddleware`: all three application roles can view, create, and modify clients; only `gestionnaire` and `administrateur` can delete them. Keep authorization checks on the route even when hiding privileged controls in a view.
+- Reservation routes require an authenticated application role, and every state-changing request also checks its origin. Users may modify only reservations they created; managers and administrators can modify any reservation. Reservation status transitions are validated server-side.
 
 ---
 

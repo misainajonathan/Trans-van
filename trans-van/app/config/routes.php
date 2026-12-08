@@ -17,6 +17,7 @@ use App\Utils\DatabaseFactory;
 use flight\Engine;
 use flight\net\Router;
 use App\Controller\ClientController;
+use App\Controller\ReservationController;
 use App\Controller\TripController;
 
 return static function (Router $router, Engine $app, Config $config): void {
@@ -36,6 +37,9 @@ return static function (Router $router, Engine $app, Config $config): void {
                 ->addMiddleware(AuthOriginMiddleware::class);
             $router->post('/deconnexion', [AuthController::class, 'deconnexion'])
                 ->addMiddleware(AuthOriginMiddleware::class);
+
+            $router->get('/trips', [TripController::class, 'index']);
+            $router->get('/trips/@id:[0-9]+', [TripController::class, 'show']);
 
             $router->get('/posts', [PostController::class, 'index']);
             $router->get('/posts/@id:[0-9]+', [PostController::class, 'show']);
@@ -57,8 +61,17 @@ return static function (Router $router, Engine $app, Config $config): void {
             ]);
 
             $router->group('', function (Router $router) {
-                $router->get('/trips', [TripController::class, 'index']);
-                $router->get('/trips/@id:[0-9]+', [TripController::class, 'show']);
+                $router->get('/reservations', [ReservationController::class, 'liste']);
+                $router->get('/reservations/nouveau', [ReservationController::class, 'formulaire']);
+                $router->post('/reservations', [ReservationController::class, 'creer'])
+                    ->addMiddleware(AuthOriginMiddleware::class);
+                $router->get('/reservations/@id:[0-9]+', [ReservationController::class, 'detail']);
+                $router->post('/reservations/@id:[0-9]+/lignes', [ReservationController::class, 'ajouterLigne'])
+                    ->addMiddleware(AuthOriginMiddleware::class);
+                $router->post('/reservations/@id:[0-9]+/lignes/@ligne:[0-9]+/supprimer', [ReservationController::class, 'supprimerLigne'])
+                    ->addMiddleware(AuthOriginMiddleware::class);
+                $router->post('/reservations/@id:[0-9]+/statut', [ReservationController::class, 'statut'])
+                    ->addMiddleware(AuthOriginMiddleware::class);
             }, [
                 static function (array $params = []) use ($app): void {
                     (new RoleMiddleware($app, ['utilisateur', 'gestionnaire', 'administrateur']))
