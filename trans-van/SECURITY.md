@@ -77,10 +77,11 @@ When adding pages with third-party scripts, styles, or iframes, **update CSP del
 
 ## Sessions and authentication
 
-- Prefer **`flightphp/session`** (already wired) over raw `$_SESSION`.
+- Prefer **`flightphp/session`** for application sessions. Authentication intentionally uses one native PHP session started in `public/index.php`; its state is limited to `$_SESSION['utilisateur']`.
 - When you add login: regenerate session id after privilege change; use HTTPS in production; set cookie flags appropriately for your deploy.
 - Do not store passwords in plain text; use `password_hash` / `password_verify` (or a maintained auth library).
-- CSRF protection is **not** shipped by default in this minimal skeleton — if you add cookie-session form POSTs that change state, add CSRF (or equivalent) and document it; see Flight security docs.
+- Auth and client form POSTs use `SameSite=Lax` session cookies and `AuthOriginMiddleware` checks the `Origin` (or fallback `Referer`) against the request origin. Keep this protection on all cookie-session state-changing forms. This project intentionally does not use a CSRF token for these forms.
+- Client routes are gated by `RoleMiddleware`: all three application roles can view, create, and modify clients; only `gestionnaire` and `administrateur` can delete them. Keep authorization checks on the route even when hiding privileged controls in a view.
 
 ---
 

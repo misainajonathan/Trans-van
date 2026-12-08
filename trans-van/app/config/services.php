@@ -4,7 +4,7 @@
  * Services + Dice DI wiring.
  *
  * Bootstrap (web) provides:
- *   @var \flight\Engine<object> $app
+ *   @var \flight\Engine $app
  *   @var \App\Utils\Config      $config
  *   @var string                 $projectRoot
  *   @var string                 $ds
@@ -121,14 +121,11 @@ $app->map('render', function (string $template, array $data = []) use ($app, $tw
 $sessionOptions = [
     'prefix' => (string) $config->get('session.prefix', 'flight_sess_'),
     'auto_commit' => true,
+    'start_session' => false,
 ];
 $savePath = $config->get('session.save_path');
 if ($savePath !== null && $savePath !== '') {
     $sessionOptions['save_path'] = (string) $savePath;
-}
-// Defer session start on CLI
-if (PHP_SAPI === 'cli') {
-    $sessionOptions['start_session'] = false;
 }
 $session = new Session($sessionOptions);
 

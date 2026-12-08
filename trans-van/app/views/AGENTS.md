@@ -4,7 +4,7 @@ Read root [AGENTS.md](../../AGENTS.md) first. Security: [SECURITY.md](../../SECU
 
 ## Purpose
 
-HTML (and fragments) only. Twig is the default under `app/views/`. The renderer uses a matching `.php` template when present and otherwise renders Twig; PHP templates are used for the client pages.
+HTML (and fragments) only. Twig is the default under `app/views/`. The renderer uses a matching `.php` template when present and otherwise renders Twig; PHP templates are used for the client and authentication pages.
 
 ## Nuances (easy to get wrong)
 

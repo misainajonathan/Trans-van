@@ -47,7 +47,7 @@ public/index.php
           Tracy, SimplePdo, Twig, Session,
           Dice + Engine substitutions + shared services,
           registerContainerHandler
-      → app/config/routes.php
+      → app/config/routes.php (register routes with the shared Router, Engine, and Config)
       → $app->start()
 ```
 

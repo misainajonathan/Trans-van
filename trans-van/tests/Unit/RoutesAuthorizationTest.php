@@ -1,0 +1,46 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit;
+
+use App\Middleware\AuthOriginMiddleware;
+use App\Middleware\SecurityHeadersMiddleware;
+use App\Utils\Config;
+use flight\Engine;
+use flight\net\Route;
+use PHPUnit\Framework\TestCase;
+
+class RoutesAuthorizationTest extends TestCase
+{
+    public function testClientRoutesAreRoleProtectedAndMutationsCheckOrigin(): void
+    {
+        $app = new Engine();
+        $router = $app->router();
+        $config = new Config(['database' => ['driver' => 'sqlite']]);
+        $registerRoutes = require dirname(__DIR__, 2) . '/app/config/routes.php';
+        $registerRoutes($router, $app, $config);
+
+        $clientRoutes = array_values(array_filter(
+            $router->getRoutes(),
+            static function (Route $route): bool {
+                return strpos($route->pattern, '/clients') === 0;
+            }
+        ));
+
+        $this->assertCount(7, $clientRoutes);
+        foreach ($clientRoutes as $route) {
+            $this->assertContains(SecurityHeadersMiddleware::class, $route->middleware);
+            $this->assertCount(1, array_filter(
+                $route->middleware,
+                static function ($middleware): bool {
+                    return $middleware instanceof \Closure;
+                }
+            ));
+
+            if (in_array('POST', $route->methods, true)) {
+                $this->assertContains(AuthOriginMiddleware::class, $route->middleware);
+            }
+        }
+    }
+}

@@ -3,19 +3,23 @@
 namespace App\Controller;
 
 use App\Model\ClientModel;
+use flight\Engine;
 
 class ClientController
 {
+    /** @var Engine */
     private $app;
+
+    /** @var ClientModel */
     private $modele;
 
-    public function __construct($app)
+    public function __construct(Engine $app)
     {
         $this->app = $app;
         $this->modele = new ClientModel();
     }
 
-    public function liste()
+    public function liste(): void
     {
         $page = max(1, (int) ($_GET['page'] ?? 1));
         $this->app->render('clients/liste', [
@@ -25,7 +29,10 @@ class ClientController
         ]);
     }
 
-    public function detail($id)
+    /**
+     * @param string|int $id
+     */
+    public function detail($id): void
     {
         $client = $this->modele->trouver($id);
         if (!$client) {
@@ -35,7 +42,10 @@ class ClientController
         $this->app->render('clients/detail', ['client' => $client]);
     }
 
-    public function formulaire($id = null)
+    /**
+     * @param string|int|null $id
+     */
+    public function formulaire($id = null): void
     {
         $client = $id ? $this->modele->trouver($id) : [];
         if ($id && !$client) {
@@ -45,7 +55,10 @@ class ClientController
         $this->app->render('clients/formulaire', ['client' => $client, 'erreurs' => []]);
     }
 
-    public function enregistrer($id = null)
+    /**
+     * @param string|int|null $id
+     */
+    public function enregistrer($id = null): void
     {
         if ($id && !$this->modele->trouver($id)) {
             $this->app->notFound();
@@ -81,7 +94,10 @@ class ClientController
         $this->app->redirect('/clients');
     }
 
-    public function supprimer($id)
+    /**
+     * @param string|int $id
+     */
+    public function supprimer($id): void
     {
         $this->modele->supprimer($id);
         $this->app->redirect('/clients');
