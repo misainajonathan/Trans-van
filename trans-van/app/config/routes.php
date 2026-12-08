@@ -10,6 +10,7 @@ use App\Controller\AuthController;
 use App\Controller\ClientController;
 use App\Controller\HomeController;
 use App\Controller\PostController;
+use App\Controller\ProfileController;
 use App\Controller\TripController;
 use App\Middleware\AuthOriginMiddleware;
 use App\Middleware\RoleMiddleware;
@@ -39,6 +40,17 @@ return static function (Router $router, Engine $app, Config $config): void {
 
             $router->get('/posts', [PostController::class, 'index']);
             $router->get('/posts/@id:[0-9]+', [PostController::class, 'show']);
+
+            $router->group('', function (Router $router) {
+                $router->get('/profil', [ProfileController::class, 'index']);
+                $router->post('/profil', [ProfileController::class, 'updateProfile'])
+                    ->addMiddleware(AuthOriginMiddleware::class);
+            }, [
+                static function (array $params = []) use ($app): void {
+                    (new RoleMiddleware($app, ['utilisateur', 'gestionnaire', 'administrateur']))
+                        ->before($params);
+                },
+            ]);
 
             $router->group('', function (Router $router) {
                 $router->get('/clients', [ClientController::class, 'liste']);
