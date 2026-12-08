@@ -119,6 +119,15 @@ composer check
 
 Si Composer signale `ext-dom` manquante, installer l'extension XML/DOM de la version PHP utilisée, puis relancer `composer install`.
 
+## Utilisateurs 
+
+admin@transvan.mg
+gestionnaire@transvan.mg
+hery.guichet@transvan.mg
+nadia.guichet@transvan.mg
+
+mdp: Password123
+
 ## Organisation du code
 
 ```text
