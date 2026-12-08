@@ -61,15 +61,15 @@ DB_SQLITE_PATH=database.sqlite
 
 Le fichier `.env` et `database.sqlite` sont locaux et ne doivent pas être ajoutés au dépôt. Cette configuration évite de modifier la base de démonstration suivie dans `migrations/database/`.
 
-## Créer le schéma SQLite
+## Créer la base SQLite
 
-Depuis la racine du dépôt :
+Après avoir configuré `DB_SQLITE_PATH` dans `.env`, lancer depuis la racine du dépôt :
 
 ```bash
-php runway migrate
+bash scripts/creer_base.sh
 ```
 
-Runway applique les migrations SQL horodatées du dossier `migrations/`, notamment celle qui crée les tables métier. Les fichiers `migrations/database/schema.sql` et `migrations/database/seed.sql` sont des scripts de référence et de démonstration; ils ne sont pas exécutés automatiquement par Runway.
+Le script vérifie la présence des dépendances, de la configuration locale et de `pdo_sqlite`, puis utilise Runway pour créer le fichier SQLite et appliquer les migrations SQL horodatées du dossier `migrations/`. Le chemin est celui défini par `DB_SQLITE_PATH`; par exemple `database.sqlite` crée la base locale ignorée par Git. Les fichiers `migrations/database/schema.sql` et `migrations/database/seed.sql` restent des scripts de référence et de démonstration; ils ne sont pas exécutés automatiquement par Runway.
 
 ## Données de démonstration (facultatif)
 
