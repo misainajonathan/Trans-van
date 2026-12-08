@@ -63,6 +63,31 @@ class ClientViewsTest extends TestCase
         $this->assertStringNotContainsString('<script>alert(1)</script>', $html);
     }
 
+    public function testClientFormShowsEscapedErrorsBesideTheirFieldsAndPreservesInput(): void
+    {
+        $html = $this->renderView('clients/formulaire', [
+            'client' => [
+                'prenom' => '<script>prenom</script>',
+                'nom' => '',
+                'telephone' => '',
+                'email' => 'invalid',
+            ],
+            'erreurs' => [
+                'prenom' => '<script>erreur prénom</script>',
+                'nom' => 'Le nom est obligatoire.',
+                'telephone' => 'Le téléphone est obligatoire.',
+                'email' => 'E-mail invalide.',
+            ],
+        ], []);
+
+        $this->assertStringContainsString('value="&lt;script&gt;prenom&lt;/script&gt;"', $html);
+        $this->assertStringContainsString('✖ &lt;script&gt;erreur prénom&lt;/script&gt;', $html);
+        $this->assertStringContainsString('✖ Le nom est obligatoire.', $html);
+        $this->assertStringContainsString('✖ Le téléphone est obligatoire.', $html);
+        $this->assertStringContainsString('✖ E-mail invalide.', $html);
+        $this->assertStringNotContainsString('<script>erreur prénom</script>', $html);
+    }
+
     /**
      * @param array<string, mixed> $data
      * @param array<string, mixed> $session

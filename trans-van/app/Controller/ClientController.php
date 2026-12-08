@@ -73,11 +73,11 @@ class ClientController
         ];
 
         $erreurs = [];
-        if ($d['prenom'] === '') $erreurs[] = 'Le prénom est obligatoire.';
-        if ($d['nom'] === '') $erreurs[] = 'Le nom est obligatoire.';
-        if ($d['telephone'] === '') $erreurs[] = 'Le téléphone est obligatoire.';
+        if ($d['prenom'] === '') $erreurs['prenom'] = 'Le prénom est obligatoire.';
+        if ($d['nom'] === '') $erreurs['nom'] = 'Le nom est obligatoire.';
+        if ($d['telephone'] === '') $erreurs['telephone'] = 'Le téléphone est obligatoire.';
         if ($d['email'] !== '' && !filter_var($d['email'], FILTER_VALIDATE_EMAIL)) {
-            $erreurs[] = 'E-mail invalide.';
+            $erreurs['email'] = 'E-mail invalide.';
         }
 
         if ($erreurs) {
