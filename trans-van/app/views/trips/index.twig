@@ -1,0 +1,86 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Trajets — Trans-van{% endblock %}
+
+{% block head %}
+<script src="{{ base_url }}assets/js/trip-search.js" defer></script>
+{% endblock %}
+
+{% block body %}
+<h1>Trajets et billets</h1>
+{% if can_manage_trips %}
+<p><a href="{{ base_url }}trips/nouveau">Créer un trajet</a></p>
+{% endif %}
+
+<form id="trip-search-form" method="get" action="{{ base_url }}trips">
+    <input type="hidden" name="sort" value="{{ sort }}">
+    <input type="hidden" name="direction" value="{{ direction }}">
+
+    <label for="trip-search">Rechercher un trajet</label>
+    <input id="trip-search" name="q" type="search" value="{{ search }}" autocomplete="off" placeholder="Ville ou catégorie">
+
+    <label for="trip-status">Statut</label>
+    <select id="trip-status" name="statut">
+        <option value="">Tous les statuts</option>
+        <option value="ouvert" {% if statut == 'ouvert' %}selected{% endif %}>Ouvert</option>
+        <option value="ferme" {% if statut == 'ferme' %}selected{% endif %}>Fermé</option>
+    </select>
+
+    <label for="trip-category">Catégorie</label>
+    <select id="trip-category" name="categorie">
+        <option value="">Toutes les catégories</option>
+        {% for category in categories %}
+            <option value="{{ category.id }}" {% if categorie != '' and categorie == (category.id ~ '') %}selected{% endif %}>
+                {{ category.nom }}
+            </option>
+        {% endfor %}
+    </select>
+
+    <label for="trip-date">Date de départ</label>
+    <input id="trip-date" name="date" type="date" value="{{ date }}">
+
+    <button type="submit">Filtrer</button>
+    {% if has_active_filter %}
+        <a href="{{ base_url }}trips">Réinitialiser</a>
+    {% endif %}
+</form>
+
+{% if trips is empty %}
+    {% if has_active_filter %}
+        <p>Aucun trajet ne correspond à vos critères de recherche ou de filtre. <a href="{{ base_url }}trips">Réinitialiser les filtres</a></p>
+    {% else %}
+        <p>Aucun trajet disponible.</p>
+    {% endif %}
+{% else %}
+    <div class="table-scroll">
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col"><a href="{{ base_url }}{{ sort_urls.origine }}">Départ{% if sort == 'origine' %} {{ direction == 'asc' ? '↑' : '↓' }}{% endif %}</a></th>
+                    <th scope="col"><a href="{{ base_url }}{{ sort_urls.destination }}">Arrivée{% if sort == 'destination' %} {{ direction == 'asc' ? '↑' : '↓' }}{% endif %}</a></th>
+                    <th scope="col"><a href="{{ base_url }}{{ sort_urls.depart_le }}">Date et heure{% if sort == 'depart_le' %} {{ direction == 'asc' ? '↑' : '↓' }}{% endif %}</a></th>
+                    <th scope="col"><a href="{{ base_url }}{{ sort_urls.categorie }}">Catégorie{% if sort == 'categorie' %} {{ direction == 'asc' ? '↑' : '↓' }}{% endif %}</a></th>
+                    <th scope="col"><a href="{{ base_url }}{{ sort_urls.prix }}">Prix par place{% if sort == 'prix' %} {{ direction == 'asc' ? '↑' : '↓' }}{% endif %}</a></th>
+                    <th scope="col"><a href="{{ base_url }}{{ sort_urls.capacite }}">Capacité{% if sort == 'capacite' %} {{ direction == 'asc' ? '↑' : '↓' }}{% endif %}</a></th>
+                    <th scope="col"><a href="{{ base_url }}{{ sort_urls.statut }}">Statut{% if sort == 'statut' %} {{ direction == 'asc' ? '↑' : '↓' }}{% endif %}</a></th>
+                    <th scope="col">Fiche</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for trip in trips %}
+                    <tr>
+                        <td>{{ trip.origine }}</td>
+                        <td>{{ trip.destination }}</td>
+                        <td>{{ trip.depart_le }}</td>
+                        <td>{{ trip.categorie }}</td>
+                        <td>{{ trip.prix|number_format(0, ',', ' ') }} Ar</td>
+                        <td>{{ trip.capacite }} places</td>
+                        <td>{{ trip.statut == 'ouvert' ? 'Ouvert' : 'Fermé' }}</td>
+                        <td><a href="{{ base_url }}trips/{{ trip.id }}">Détail</a></td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endif %}
+{% endblock %}

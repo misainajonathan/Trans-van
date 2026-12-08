@@ -18,7 +18,7 @@ Cross-cutting HTTP filters: headers, auth gates, logging, etc. Canonical example
 6. **Halt / redirect to stop the chain:** `$this->app->halt(403)`, `$this->app->redirect('/login')` — do not assume framework “return false” Laravel semantics unless you verify current Flight middleware docs.
 7. **Response headers:** `$this->app->response()->header('Name', 'value')`.
 8. **CSP nonce** is on the Engine: `$this->app->get('csp_nonce')` (set in bootstrap). Do not generate a second unrelated nonce for the same response unless you also update Twig globals.
-9. **Do not** read `$_SERVER` / `$_SESSION` directly for auth if Session is available — inject `flight\Session`.
+9. **Do not** read `$_SERVER` / `$_SESSION` directly for auth if Session is available — inject `flight\Session`. Exception: `RoleMiddleware` reads the existing native authentication session established by `public/index.php`.
 10. **Tracy in dev** may need CSP `style-src` relaxation for the debug bar (see existing security headers middleware). Do not disable all CSP globally for that.
 
 ## Pattern

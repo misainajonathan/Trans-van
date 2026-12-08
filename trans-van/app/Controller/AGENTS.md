@@ -52,5 +52,5 @@ Wire: `$router->get('/example', [ExampleController::class, 'index']);`
 ## Do not
 
 - Put SQL strings with unescaped input in the controller (use SimplePdo params / ActiveRecord).
-- Start sessions with raw `session_start()` / `$_SESSION` (use injected Session).
+- Use the native session only in `AuthController`, `RoleMiddleware`, and the PHP layout/views for the existing authentication session; do not start sessions in controllers or access `$_SESSION` elsewhere.
 - Add Laravel-style FormRequest / middleware attributes — this is Flight.

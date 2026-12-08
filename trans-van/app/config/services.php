@@ -4,7 +4,7 @@
  * Services + Dice DI wiring.
  *
  * Bootstrap (web) provides:
- *   @var \flight\Engine<object> $app
+ *   @var \flight\Engine $app
  *   @var \App\Utils\Config      $config
  *   @var string                 $projectRoot
  *   @var string                 $ds
@@ -83,8 +83,31 @@ $twig->addGlobal('app_env', $config->env());
 // Always trailing slash so {{ base_url }}posts joins correctly under subpaths
 $twig->addGlobal('base_url', $config->baseUrl());
 
-// Map Flight render → Twig (single documented view path)
-$app->map('render', function (string $template, array $data = []) use ($app, $twig) {
+// Prefer PHP templates when present; keep Twig as the default view engine.
+$app->map('render', function (string $template, array $data = []) use ($app, $twig, $viewsPath) {
+    $viewsRoot = realpath($viewsPath);
+    $phpView = realpath($viewsPath . DIRECTORY_SEPARATOR . $template . '.php');
+    if ($viewsRoot !== false
+        && $phpView !== false
+        && strpos($phpView, $viewsRoot . DIRECTORY_SEPARATOR) === 0
+    ) {
+        ob_start();
+        try {
+            extract($data, EXTR_SKIP);
+            require $phpView;
+        } catch (\Throwable $exception) {
+            ob_end_clean();
+            throw $exception;
+        }
+
+        $output = ob_get_clean();
+        if ($output === false) {
+            throw new \RuntimeException('Failed to capture PHP view output.');
+        }
+        $app->response()->write($output);
+        return;
+    }
+
     // Allow "welcome" or "welcome.twig"
     if (substr($template, -5) !== '.twig') {
         $template .= '.twig';
@@ -98,14 +121,11 @@ $app->map('render', function (string $template, array $data = []) use ($app, $tw
 $sessionOptions = [
     'prefix' => (string) $config->get('session.prefix', 'flight_sess_'),
     'auto_commit' => true,
+    'start_session' => false,
 ];
 $savePath = $config->get('session.save_path');
 if ($savePath !== null && $savePath !== '') {
     $sessionOptions['save_path'] = (string) $savePath;
-}
-// Defer session start on CLI
-if (PHP_SAPI === 'cli') {
-    $sessionOptions['start_session'] = false;
 }
 $session = new Session($sessionOptions);
 
