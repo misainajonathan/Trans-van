@@ -6,9 +6,11 @@
  * @var \flight\net\Router $router
  */
 
+use App\Controller\AuthController;
+use App\Controller\ClientController;
 use App\Controller\HomeController;
 use App\Controller\PostController;
-use App\Controller\AuthController;
+use App\Controller\TripController;
 use App\Middleware\AuthOriginMiddleware;
 use App\Middleware\RoleMiddleware;
 use App\Middleware\SecurityHeadersMiddleware;
@@ -16,8 +18,6 @@ use App\Utils\Config;
 use App\Utils\DatabaseFactory;
 use flight\Engine;
 use flight\net\Router;
-use App\Controller\ClientController;
-use App\Controller\TripController;
 
 return static function (Router $router, Engine $app, Config $config): void {
     $router->group('', function (Router $router) use ($config, $app) {
@@ -72,6 +72,8 @@ return static function (Router $router, Engine $app, Config $config): void {
                     ->addMiddleware(AuthOriginMiddleware::class);
                 $router->get('/trips/@id:[0-9]+/modifier', [TripController::class, 'editForm']);
                 $router->post('/trips/@id:[0-9]+/modifier', [TripController::class, 'update'])
+                    ->addMiddleware(AuthOriginMiddleware::class);
+                $router->post('/trips/@id:[0-9]+/supprimer', [TripController::class, 'delete'])
                     ->addMiddleware(AuthOriginMiddleware::class);
             }, [
                 static function (array $params = []) use ($app): void {
