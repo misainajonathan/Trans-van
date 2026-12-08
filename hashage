@@ -1,0 +1,3 @@
+php -r "echo password_hash('Password123', PASSWORD_DEFAULT);"
+
+resultat: $2y$12$nYGWJoXfaAfmtVltPSzf2upNfhiaCJUboLkBesyYYBBmEPjcXbxoi
