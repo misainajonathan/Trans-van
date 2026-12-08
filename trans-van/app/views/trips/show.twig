@@ -6,6 +6,9 @@
 <p><a href="{{ base_url }}trips">Retour à la liste des trajets</a></p>
 {% if can_manage_trips %}
 <p><a href="{{ base_url }}trips/{{ trip.id }}/modifier">Modifier ce trajet</a></p>
+<form method="post" action="{{ base_url }}trips/{{ trip.id }}/supprimer" onsubmit="return confirm('Supprimer ce trajet ?')">
+    <button type="submit">Supprimer</button>
+</form>
 {% endif %}
 <h1>{{ trip.origine }} vers {{ trip.destination }}</h1>
 
