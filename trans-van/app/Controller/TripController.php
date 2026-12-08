@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use DateTimeImmutable;
 use flight\database\SimplePdo;
 use flight\Engine;
-use DateTimeImmutable;
 use PDO;
 
 class TripController
@@ -35,6 +35,7 @@ class TripController
             'capacite' => 't.capacite',
             'statut' => 't.statut',
         ];
+
         $sort = $this->queryString($query, 'sort');
         if (!isset($sortableColumns[$sort])) {
             $sort = 'depart_le';
@@ -45,28 +46,95 @@ class TripController
             $direction = 'asc';
         }
 
-        $statement = $this->db->runQuery(
-            'SELECT t.id, t.origine, t.destination, t.depart_le, t.prix, t.capacite, t.statut, c.nom AS categorie '
+        $search = $this->queryString($query, 'q');
+
+        $status = strtolower($this->queryString($query, 'statut'));
+        if (!in_array($status, ['ouvert', 'ferme'], true)) {
+            $status = '';
+        }
+
+        $categoryRaw = $this->queryString($query, 'categorie');
+        $categoryId = filter_var($categoryRaw, FILTER_VALIDATE_INT);
+        $category = ($categoryId !== false && $categoryId > 0) ? (string) $categoryId : '';
+
+        $date = $this->normalizeFilterDate($this->queryString($query, 'date'));
+
+        $whereClauses = [];
+        $parameters = [];
+
+        if ($search !== '') {
+            $whereClauses[] = '(t.origine LIKE ? OR t.destination LIKE ? OR c.nom LIKE ?)';
+            $searchTerm = '%' . $search . '%';
+            $parameters[] = $searchTerm;
+            $parameters[] = $searchTerm;
+            $parameters[] = $searchTerm;
+        }
+
+        if ($status !== '') {
+            $whereClauses[] = 't.statut = ?';
+            $parameters[] = $status;
+        }
+
+        if ($category !== '') {
+            $whereClauses[] = 't.categorie_id = ?';
+            $parameters[] = (int) $category;
+        }
+
+        if ($date !== '') {
+            $whereClauses[] = 'substr(t.depart_le, 1, 10) = ?';
+            $parameters[] = $date;
+        }
+
+        $sql = 'SELECT t.id, t.origine, t.destination, t.depart_le, t.prix, t.capacite, t.statut, c.nom AS categorie '
             . 'FROM trajets AS t '
-            . 'INNER JOIN categories AS c ON c.id = t.categorie_id '
-            . 'ORDER BY ' . $sortableColumns[$sort] . ' ' . strtoupper($direction) . ', t.id ASC'
-        );
+            . 'INNER JOIN categories AS c ON c.id = t.categorie_id ';
+
+        if ($whereClauses !== []) {
+            $sql .= 'WHERE ' . implode(' AND ', $whereClauses) . ' ';
+        }
+
+        $sql .= 'ORDER BY ' . $sortableColumns[$sort] . ' ' . strtoupper($direction) . ', t.id ASC';
+
+        $statement = $this->db->runQuery($sql, $parameters);
+        $categories = $this->db->runQuery('SELECT id, nom FROM categories ORDER BY nom ASC')
+            ->fetchAll(PDO::FETCH_ASSOC);
+
+        $activeFilters = [
+            'q' => $search,
+            'statut' => $status,
+            'categorie' => $category,
+            'date' => $date,
+        ];
 
         $sortUrls = [];
         foreach (array_keys($sortableColumns) as $column) {
-            $nextDirection = $sort === $column && $direction === 'asc' ? 'desc' : 'asc';
-            $sortUrls[$column] = '/trips?' . http_build_query([
-                'sort' => $column,
-                'direction' => $nextDirection,
-            ]);
+            $nextDirection = ($sort === $column && $direction === 'asc') ? 'desc' : 'asc';
+            $params = array_filter(
+                array_merge($activeFilters, [
+                    'sort' => $column,
+                    'direction' => $nextDirection,
+                ]),
+                static function (string $value): bool {
+                    return $value !== '';
+                }
+            );
+            $sortUrls[$column] = 'trips?' . http_build_query($params);
         }
+
+        $hasActiveFilter = $search !== '' || $status !== '' || $category !== '' || $date !== '';
 
         $this->app->render('trips/index', [
             'trips' => $statement->fetchAll(PDO::FETCH_ASSOC),
+            'categories' => $categories,
             'can_manage_trips' => $this->canManageTrips(),
             'sort' => $sort,
             'direction' => $direction,
             'sort_urls' => $sortUrls,
+            'search' => $search,
+            'statut' => $status,
+            'categorie' => $category,
+            'date' => $date,
+            'has_active_filter' => $hasActiveFilter,
         ]);
     }
 
@@ -260,7 +328,7 @@ class TripController
     }
 
     /**
-     * @param array<string, string> $trip
+     * @param array<string, mixed> $trip
      * @param list<string> $errors
      */
     private function renderForm(array $trip, array $errors, string $action, string $title): void
@@ -302,6 +370,21 @@ class TripController
         );
 
         return (int) $statement->fetchColumn();
+    }
+
+    private function normalizeFilterDate(string $value): string
+    {
+        if ($value === '') {
+            return '';
+        }
+
+        $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+        $errors = DateTimeImmutable::getLastErrors();
+        if ($date === false || ($errors !== false && ($errors['warning_count'] > 0 || $errors['error_count'] > 0))) {
+            return '';
+        }
+
+        return $date->format('Y-m-d');
     }
 
     /**

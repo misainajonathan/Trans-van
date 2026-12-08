@@ -118,6 +118,31 @@ class TripControllerTest extends TestCase
         (new TripController($app, $database))->index();
     }
 
+    public function testIndexSearchesTripTextOnTheServer(): void
+    {
+        $database = $this->createDatabase();
+        $database->exec("INSERT INTO categories (id, nom) VALUES (1, 'Standard')");
+        $database->exec(
+            "INSERT INTO trajets (id, categorie_id, origine, destination, depart_le, prix, capacite, statut) VALUES "
+            . "(1, 1, 'Antananarivo', 'Toamasina', '2026-12-10 06:30', 55000, 14, 'ouvert'), "
+            . "(2, 1, 'Antananarivo', 'Antsirabe', '2026-12-11 06:30', 25000, 18, 'ouvert')"
+        );
+        $app = $this->createIndexApp(['q' => 'Toam']);
+
+        $app->expects($this->once())
+            ->method('render')
+            ->with(
+                'trips/index',
+                $this->callback(static function (array $data): bool {
+                    return $data['search'] === 'Toam'
+                        && count($data['trips']) === 1
+                        && $data['trips'][0]['destination'] === 'Toamasina';
+                })
+            );
+
+        (new TripController($app, $database))->index();
+    }
+
     public function testShowRendersTripDetailsAndItsCategory(): void
     {
         $database = $this->createDatabase();
