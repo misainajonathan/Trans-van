@@ -55,6 +55,7 @@ class ProfileController
             return;
         }
 
+        // Le champ "role" n'est volontairement jamais lu ni accepté depuis la requête.
         $data = $this->app->request()->data;
         $nom = trim($this->dataString($data, 'nom'));
         $email = strtolower(trim($this->dataString($data, 'email')));
@@ -134,6 +135,7 @@ class ProfileController
             return;
         }
 
+        // Le champ "role" n'est volontairement jamais lu ni accepté depuis la requête.
         $data = $this->app->request()->data;
         $currentPassword = $this->dataString($data, 'current_password');
         $newPassword = $this->dataString($data, 'new_password');
