@@ -1,0 +1,55 @@
+{% extends 'layout.twig' %}
+
+{% block title %}{{ form_title }} — Trans-van{% endblock %}
+
+{% block body %}
+<p><a href="{{ base_url }}trips">Retour à la liste des trajets</a></p>
+<h1>{{ form_title }}</h1>
+
+{% if errors is not empty %}
+    <div role="alert" aria-labelledby="form-errors-title">
+        <h2 id="form-errors-title">Le formulaire contient des erreurs</h2>
+        <ul>
+            {% for error in errors %}
+                <li>{{ error }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+{% endif %}
+
+<form method="post" action="{{ base_url }}{{ form_action|trim('/') }}">
+    <label for="origine">Ville de départ</label>
+    <input id="origine" name="origine" type="text" maxlength="120" required value="{{ trip.origine|default('') }}">
+
+    <label for="destination">Ville d’arrivée</label>
+    <input id="destination" name="destination" type="text" maxlength="120" required value="{{ trip.destination|default('') }}">
+
+    <label for="depart_le">Date et heure de départ</label>
+    <input id="depart_le" name="depart_le" type="datetime-local" required value="{{ trip.depart_le|default('') }}">
+
+    <label for="categorie_id">Catégorie</label>
+    <select id="categorie_id" name="categorie_id" required>
+        <option value="">Choisir une catégorie</option>
+        {% for category in categories %}
+            <option value="{{ category.id }}" {% if trip.categorie_id|default('') == category.id %}selected{% endif %}>
+                {{ category.nom }}
+            </option>
+        {% endfor %}
+    </select>
+
+    <label for="prix">Prix par place (Ar)</label>
+    <input id="prix" name="prix" type="number" min="0" step="1" required value="{{ trip.prix|default('') }}">
+
+    <label for="capacite">Capacité (places)</label>
+    <input id="capacite" name="capacite" type="number" min="1" step="1" required value="{{ trip.capacite|default('') }}">
+
+    <label for="statut">Statut</label>
+    <select id="statut" name="statut" required>
+        <option value="ouvert" {% if trip.statut|default('ouvert') == 'ouvert' %}selected{% endif %}>Ouvert</option>
+        <option value="ferme" {% if trip.statut|default('ouvert') == 'ferme' %}selected{% endif %}>Fermé</option>
+    </select>
+
+    <button type="submit">Enregistrer</button>
+    <a href="{{ base_url }}trips">Annuler</a>
+</form>
+{% endblock %}
