@@ -30,6 +30,10 @@ Database entities via **flightphp/active-record** only. One table (or clear mapp
 
 Docs: https://docs.flightphp.com/awesome-plugins/active-record
 
+## Project exception
+
+`UtilisateurModel` uses a small PDO SQLite repository for the authentication schema and demo database. Keep it parameterized and do not expand this exception to other models.
+
 ## Do not
 
 - Create a parallel `app/Models` + Eloquent story.

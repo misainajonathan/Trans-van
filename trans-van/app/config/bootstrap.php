@@ -82,6 +82,7 @@ $app->set('app.project_root', $projectRoot);
 require __DIR__ . $ds . 'services.php';
 
 $router = $app->router();
-require __DIR__ . $ds . 'routes.php';
+$registerRoutes = require __DIR__ . $ds . 'routes.php';
+$registerRoutes($router, $app, $config);
 
 $app->start();

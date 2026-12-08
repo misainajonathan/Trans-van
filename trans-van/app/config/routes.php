@@ -4,27 +4,71 @@
  * Application routes.
  *
  * @var \flight\net\Router $router
- * @var \flight\Engine<object> $app
- * @var \App\Utils\Config $config
  */
 
 use App\Controller\HomeController;
 use App\Controller\PostController;
+use App\Controller\AuthController;
+use App\Middleware\AuthOriginMiddleware;
+use App\Middleware\RoleMiddleware;
 use App\Middleware\SecurityHeadersMiddleware;
+use App\Utils\Config;
 use App\Utils\DatabaseFactory;
+use flight\Engine;
 use flight\net\Router;
+use App\Controller\ClientController;
 
-$router->group('', function (Router $router) use ($config) {
-    $router->get('/', [HomeController::class, 'index']);
-
-    // Posts demo requires SimplePdo (PostController). Skip when DB is disabled.
-    if (DatabaseFactory::isEnabled($config)) {
-        $router->get('/posts', [PostController::class, 'index']);
-        $router->get('/posts/@id:[0-9]+', [PostController::class, 'show']);
-
-        $router->group('/api', function (Router $router) {
-            $router->get('/posts', [PostController::class, 'apiIndex']);
-            $router->get('/posts/@id:[0-9]+', [PostController::class, 'apiShow']);
+return static function (Router $router, Engine $app, Config $config): void {
+    $router->group('', function (Router $router) use ($config, $app) {
+        $router->get('/', [HomeController::class, 'index']);
+        $router->get('/hello', function () {
+            echo 'Hello World!';
         });
-    }
-}, [SecurityHeadersMiddleware::class]);
+
+        // Posts demo requires SimplePdo (PostController). Skip when DB is disabled.
+        if (DatabaseFactory::isEnabled($config)) {
+            $router->get('/inscription', [AuthController::class, 'formInscription']);
+            $router->post('/inscription', [AuthController::class, 'inscription'])
+                ->addMiddleware(AuthOriginMiddleware::class);
+            $router->get('/connexion', [AuthController::class, 'formConnexion']);
+            $router->post('/connexion', [AuthController::class, 'connexion'])
+                ->addMiddleware(AuthOriginMiddleware::class);
+            $router->post('/deconnexion', [AuthController::class, 'deconnexion'])
+                ->addMiddleware(AuthOriginMiddleware::class);
+
+            $router->get('/posts', [PostController::class, 'index']);
+            $router->get('/posts/@id:[0-9]+', [PostController::class, 'show']);
+
+            $router->group('', function (Router $router) {
+                $router->get('/clients', [ClientController::class, 'liste']);
+                $router->get('/clients/nouveau', [ClientController::class, 'formulaire']);
+                $router->post('/clients', [ClientController::class, 'enregistrer'])
+                    ->addMiddleware(AuthOriginMiddleware::class);
+                $router->get('/clients/@id:[0-9]+', [ClientController::class, 'detail']);
+                $router->get('/clients/@id:[0-9]+/modifier', [ClientController::class, 'formulaire']);
+                $router->post('/clients/@id:[0-9]+/modifier', [ClientController::class, 'enregistrer'])
+                    ->addMiddleware(AuthOriginMiddleware::class);
+            }, [
+                static function (array $params = []) use ($app): void {
+                    (new RoleMiddleware($app, ['utilisateur', 'gestionnaire', 'administrateur']))
+                        ->before($params);
+                },
+            ]);
+
+            $router->group('', function (Router $router) {
+                $router->post('/clients/@id:[0-9]+/supprimer', [ClientController::class, 'supprimer'])
+                    ->addMiddleware(AuthOriginMiddleware::class);
+            }, [
+                static function (array $params = []) use ($app): void {
+                    (new RoleMiddleware($app, ['gestionnaire', 'administrateur']))
+                        ->before($params);
+                },
+            ]);
+
+            $router->group('/api', function (Router $router) {
+                $router->get('/posts', [PostController::class, 'apiIndex']);
+                $router->get('/posts/@id:[0-9]+', [PostController::class, 'apiShow']);
+            });
+        }
+    }, [SecurityHeadersMiddleware::class]);
+};
