@@ -6,13 +6,20 @@
     <title>Trans-van</title>
 </head>
 <body>
-<nav><a href="/">Accueil</a> <a href="/clients">Clients</a>
-<?php if (isset($_SESSION['utilisateur'])) { ?>
-    <?= htmlspecialchars((string) $_SESSION['utilisateur']['nom'], ENT_QUOTES, 'UTF-8') ?>
-    <form method="post" action="/deconnexion" style="display:inline">
-        <button type="submit">Déconnexion</button>
-    </form>
-<?php } else { ?>
-    <a href="/connexion">Connexion</a> <a href="/inscription">Inscription</a>
-<?php } ?>
-</nav>
+<header>
+    <a class="brand" href="/">Trans-van</a>
+    <nav aria-label="Navigation principale">
+        <a href="/">Accueil</a>
+        <?php if (isset($_SESSION['utilisateur']) && is_array($_SESSION['utilisateur'])) { ?>
+            <a href="/clients">Clients</a>
+            <span><?= htmlspecialchars((string) ($_SESSION['utilisateur']['nom'] ?? ''), ENT_QUOTES, 'UTF-8') ?></span>
+            <form method="post" action="/deconnexion">
+                <button type="submit">Déconnexion</button>
+            </form>
+        <?php } else { ?>
+            <a href="/connexion">Connexion</a>
+            <a href="/inscription">Inscription</a>
+        <?php } ?>
+    </nav>
+</header>
+<main>
