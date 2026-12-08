@@ -61,7 +61,7 @@ public/index.php
 4. **No `$_ENV` / superglobals** outside bootstrap + `App\Utils\Env` / `Config::mergeEnv`. Controllers use `Config` and `$app->request()`.
 5. **Namespaces are `App\…`** — `App\Controller`, `App\Middleware`, `App\Model`, `App\Utils`, `App\Command`.
 6. **Data path** — **ActiveRecord** for models; **SimplePdo** for connection, migrations, raw SQL.
-7. **Views** — **Twig only** under `app/views/`. `$app->render('name', $data)` maps to Twig.
+7. **Views** — Twig is the default under `app/views/`; a matching `.php` template is rendered as PHP first. `$app->render('name', $data)` selects the matching template.
 8. **Docs teach APIs; this repo teaches layout** — adapt one-file `Flight::` demos into this tree (see README “Flight docs ↔ this skeleton”).
 9. **Security is explicit** — see SECURITY.md; do not weaken headers, leak secrets, or trust client input.
 
@@ -76,7 +76,7 @@ public/index.php
 | Models | `App\Model\…` → `app/Model/` |
 | Utils classes | `App\Utils\…` → `app/Utils/` |
 | CLI commands | `App\Command\…` → `app/commands/` (Runway scans this path) |
-| Views | `app/views/*.twig` (not PHP classes) |
+| Views | `app/views/*.twig` and `app/views/*.php` (templates, not PHP classes) |
 | Framework | `flight\…` (unchanged) |
 
 Composer PSR-4: `"App\\": "app/"`. Directory names **must** match case on Linux.
@@ -220,7 +220,7 @@ App code targets portable style (avoid 8.1-only syntax in application classes wh
 - Do not reintroduce `index-simple.php` dual mode
 - Do not put `$_ENV` in controllers/middleware/models
 - Do not invent namespaces under `flight\` for app code
-- Do not add a second ORM or view engine “just in case”
+- Do not add a second ORM or view engine “just in case”; Twig remains the default and PHP templates require an explicit migration requirement
 - Do not document phantom CLI commands
 - Do not recreate tool-specific instruction files (`.cursorrules`, `copilot-instructions.md`, `GEMINI.md`, etc.) — keep **AGENTS.md** + scoped copies only
 - Do not put secrets in git; see SECURITY.md

@@ -1,14 +1,14 @@
-# AGENTS — Views (Twig)
+# AGENTS — Views (Twig and PHP)
 
 Read root [AGENTS.md](../../AGENTS.md) first. Security: [SECURITY.md](../../SECURITY.md).
 
 ## Purpose
 
-HTML (and fragments) only. **Twig** under `app/views/`. No PHP view files for new UI.
+HTML (and fragments) only. Twig is the default under `app/views/`. The renderer uses a matching `.php` template when present and otherwise renders Twig; PHP templates are used for the client pages.
 
 ## Nuances (easy to get wrong)
 
-1. **Engine:** Twig is registered in `services.php`. Controllers call `$app->render('name', $data)` which maps to Twig (`.twig` optional in the name).
+1. **Engine:** Controllers call `$app->render('name', $data)`. A matching PHP template takes precedence; otherwise the name maps to Twig (`.twig` optional in the name).
 2. **Layout:** extend `layout.twig` for full pages:
 
    ```twig
@@ -25,9 +25,10 @@ HTML (and fragments) only. **Twig** under `app/views/`. No PHP view files for ne
 8. **Cache:** production uses `app/cache/twig`; debug disables cache. Do not commit compiled cache artifacts.
 9. **Partials:** use `{% include %}` / `{% embed %}`; keep names clear (`posts/_row.twig`).
 10. **JSON APIs** do not use Twig — controllers return `$app->json(...)`.
+11. **PHP templates:** receive data from the controller as local variables, include the PHP layout where needed, and escape every dynamic HTML value with `htmlspecialchars(..., ENT_QUOTES, 'UTF-8')`.
 
 ## Do not
 
-- Add Latte, Blade, or raw PHP templates as a second system.
+- Do not add Latte, Blade, or another view engine. Keep PHP templates limited to pages with an explicit migration requirement.
 - Put secrets or env dumps in templates for “debugging” on shared environments.
 - Disable autoescape globally.

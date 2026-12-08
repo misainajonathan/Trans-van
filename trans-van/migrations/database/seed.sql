@@ -20,12 +20,13 @@ DELETE FROM sqlite_sequence WHERE name IN (
     'journal_actions'
 );
 
--- 1. Utilisateurs (remplacer HASH_A_REMPLACER par un hash généré avec password_hash() en PHP)
+-- 1. Utilisateurs (remplacer $2y$12$nYGWJoXfaAfmtVltPSzf2upNfhiaCJUboLkBesyYYBBmEPjcXbxoi par un hash généré avec password_hash() en PHP)
+-- mot de passe : Password123
 INSERT INTO utilisateurs (id, nom, email, mot_de_passe_hash, role, cree_le) VALUES
-(1, 'Jonathan Admin', 'admin@transvan.mg', 'HASH_A_REMPLACER', 'administrateur', '2026-12-01 08:00:00'),
-(2, 'Mandresy Gestionnaire', 'gestionnaire@transvan.mg', 'HASH_A_REMPLACER', 'gestionnaire', '2026-12-01 08:15:00'),
-(3, 'Hery Guichet', 'hery.guichet@transvan.mg', 'HASH_A_REMPLACER', 'utilisateur', '2026-12-01 08:30:00'),
-(4, 'Nadia Guichet', 'nadia.guichet@transvan.mg', 'HASH_A_REMPLACER', 'utilisateur', '2026-12-01 08:45:00');
+(1, 'Jonathan Admin', 'admin@transvan.mg', '$2y$12$nYGWJoXfaAfmtVltPSzf2upNfhiaCJUboLkBesyYYBBmEPjcXbxoi', 'administrateur', '2026-12-01 08:00:00'),
+(2, 'Mandresy Gestionnaire', 'gestionnaire@transvan.mg', '$2y$12$nYGWJoXfaAfmtVltPSzf2upNfhiaCJUboLkBesyYYBBmEPjcXbxoi', 'gestionnaire', '2026-12-01 08:15:00'),
+(3, 'Hery Guichet', 'hery.guichet@transvan.mg', '$2y$12$nYGWJoXfaAfmtVltPSzf2upNfhiaCJUboLkBesyYYBBmEPjcXbxoi', 'utilisateur', '2026-12-01 08:30:00'),
+(4, 'Nadia Guichet', 'nadia.guichet@transvan.mg', '$2y$12$nYGWJoXfaAfmtVltPSzf2upNfhiaCJUboLkBesyYYBBmEPjcXbxoi', 'utilisateur', '2026-12-01 08:45:00');
 
 -- 2. Clients / Passagers (le client 6 est supprimé logiquement)
 INSERT INTO clients (id, prenom, nom, telephone, email, adresse, cree_le, supprime_le) VALUES
