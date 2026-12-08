@@ -45,6 +45,8 @@ return static function (Router $router, Engine $app, Config $config): void {
                 $router->get('/profil', [ProfileController::class, 'index']);
                 $router->post('/profil', [ProfileController::class, 'updateProfile'])
                     ->addMiddleware(AuthOriginMiddleware::class);
+                $router->post('/profil/mot-de-passe', [ProfileController::class, 'updatePassword'])
+                    ->addMiddleware(AuthOriginMiddleware::class);
             }, [
                 static function (array $params = []) use ($app): void {
                     (new RoleMiddleware($app, ['utilisateur', 'gestionnaire', 'administrateur']))

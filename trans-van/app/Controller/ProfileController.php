@@ -10,6 +10,8 @@ use PDO;
 
 class ProfileController
 {
+    private const MIN_PASSWORD_LENGTH = 8;
+
     /** @var Engine */
     private $app;
 
@@ -36,11 +38,7 @@ class ProfileController
             return;
         }
 
-        $this->app->render('profil/index', [
-            'user' => $user,
-            'errors' => [],
-            'success' => '',
-        ]);
+        $this->renderView($user, [], '', [], '');
     }
 
     public function updateProfile(): void
@@ -90,11 +88,7 @@ class ProfileController
         ];
 
         if ($errors !== []) {
-            $this->app->render('profil/index', [
-                'user' => $formUser,
-                'errors' => $errors,
-                'success' => '',
-            ]);
+            $this->renderView($formUser, $errors, '', [], '');
             return;
         }
 
@@ -117,10 +111,97 @@ class ProfileController
             }
         }
 
+        $this->renderView(
+            is_array($updatedUser) ? $updatedUser : $formUser,
+            [],
+            'Profil mis à jour.',
+            [],
+            ''
+        );
+    }
+
+    public function updatePassword(): void
+    {
+        $userId = $this->currentUserId();
+        if ($userId === null) {
+            $this->app->redirect('/connexion');
+            return;
+        }
+
+        $currentUser = $this->findUserById($userId);
+        if ($currentUser === false) {
+            $this->app->halt(404, 'Utilisateur introuvable.');
+            return;
+        }
+
+        $data = $this->app->request()->data;
+        $currentPassword = $this->dataString($data, 'current_password');
+        $newPassword = $this->dataString($data, 'new_password');
+        $confirmPassword = $this->dataString($data, 'new_password_confirmation');
+
+        $passwordErrors = [];
+        $storedHash = is_string($currentUser['mot_de_passe_hash'] ?? null)
+            ? $currentUser['mot_de_passe_hash']
+            : '';
+
+        if ($currentPassword === '' || $storedHash === '' || !password_verify($currentPassword, $storedHash)) {
+            $passwordErrors[] = 'L’ancien mot de passe est incorrect.';
+        }
+
+        if ($newPassword === '') {
+            $passwordErrors[] = 'Le nouveau mot de passe est obligatoire.';
+        } elseif (strlen($newPassword) < self::MIN_PASSWORD_LENGTH) {
+            $passwordErrors[] = 'Le nouveau mot de passe doit contenir au moins '
+                . self::MIN_PASSWORD_LENGTH . ' caractères.';
+        }
+
+        if ($confirmPassword !== '' && $newPassword !== $confirmPassword) {
+            $passwordErrors[] = 'La confirmation du nouveau mot de passe ne correspond pas.';
+        } elseif ($confirmPassword === '' && $newPassword !== '') {
+            $passwordErrors[] = 'Veuillez confirmer le nouveau mot de passe.';
+        }
+
+        if ($passwordErrors !== []) {
+            $this->renderView($currentUser, [], '', $passwordErrors, '');
+            return;
+        }
+
+        $newHash = password_hash($newPassword, PASSWORD_DEFAULT);
+        $this->db->runQuery(
+            'UPDATE utilisateurs SET mot_de_passe_hash = ? WHERE id = ?',
+            [$newHash, $userId]
+        );
+
+        $refreshedUser = $this->findUserById($userId);
+        $this->renderView(
+            is_array($refreshedUser) ? $refreshedUser : $currentUser,
+            [],
+            '',
+            [],
+            'Mot de passe mis à jour.'
+        );
+    }
+
+    /**
+     * @param array<string, mixed> $user
+     * @param list<string> $profileErrors
+     * @param list<string> $passwordErrors
+     */
+    private function renderView(
+        array $user,
+        array $profileErrors,
+        string $profileSuccess,
+        array $passwordErrors,
+        string $passwordSuccess
+    ): void {
+        unset($user['mot_de_passe_hash']);
+
         $this->app->render('profil/index', [
-            'user' => is_array($updatedUser) ? $updatedUser : $formUser,
-            'errors' => [],
-            'success' => 'Profil mis à jour.',
+            'user' => $user,
+            'errors' => $profileErrors,
+            'success' => $profileSuccess,
+            'password_errors' => $passwordErrors,
+            'password_success' => $passwordSuccess,
         ]);
     }
 
@@ -153,7 +234,7 @@ class ProfileController
     private function findUserById(int $id)
     {
         $statement = $this->db->runQuery(
-            'SELECT id, nom, email, role, cree_le FROM utilisateurs WHERE id = ?',
+            'SELECT id, nom, email, mot_de_passe_hash, role, cree_le FROM utilisateurs WHERE id = ?',
             [$id]
         );
 
