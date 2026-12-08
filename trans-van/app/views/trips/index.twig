@@ -19,6 +19,7 @@
                     <th scope="col">Prix par place</th>
                     <th scope="col">Capacité</th>
                     <th scope="col">Statut</th>
+                    <th scope="col">Fiche</th>
                 </tr>
             </thead>
             <tbody>
@@ -31,6 +32,7 @@
                         <td>{{ trip.prix|number_format(0, ',', ' ') }} Ar</td>
                         <td>{{ trip.capacite }} places</td>
                         <td>{{ trip.statut == 'ouvert' ? 'Ouvert' : 'Fermé' }}</td>
+                        <td><a href="{{ base_url }}trips/{{ trip.id }}">Détail</a></td>
                     </tr>
                 {% endfor %}
             </tbody>

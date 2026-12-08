@@ -1,0 +1,30 @@
+{% extends 'layout.twig' %}
+
+{% block title %}{{ trip.origine }} vers {{ trip.destination }} — Trans-van{% endblock %}
+
+{% block body %}
+<p><a href="{{ base_url }}trips">Retour à la liste des trajets</a></p>
+<h1>{{ trip.origine }} vers {{ trip.destination }}</h1>
+
+<dl>
+    <dt>Départ</dt>
+    <dd>{{ trip.depart_le }}</dd>
+
+    <dt>Catégorie</dt>
+    <dd>{{ trip.categorie }}</dd>
+
+    {% if trip.description_categorie %}
+        <dt>Description de la catégorie</dt>
+        <dd>{{ trip.description_categorie }}</dd>
+    {% endif %}
+
+    <dt>Prix par place</dt>
+    <dd>{{ trip.prix|number_format(0, ',', ' ') }} Ar</dd>
+
+    <dt>Capacité totale</dt>
+    <dd>{{ trip.capacite }} places</dd>
+
+    <dt>Statut</dt>
+    <dd>{{ trip.statut == 'ouvert' ? 'Ouvert aux réservations' : 'Fermé aux réservations' }}</dd>
+</dl>
+{% endblock %}

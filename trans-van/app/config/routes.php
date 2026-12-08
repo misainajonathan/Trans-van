@@ -58,6 +58,7 @@ return static function (Router $router, Engine $app, Config $config): void {
 
             $router->group('', function (Router $router) {
                 $router->get('/trips', [TripController::class, 'index']);
+                $router->get('/trips/@id:[0-9]+', [TripController::class, 'show']);
             }, [
                 static function (array $params = []) use ($app): void {
                     (new RoleMiddleware($app, ['utilisateur', 'gestionnaire', 'administrateur']))
