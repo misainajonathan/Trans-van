@@ -130,6 +130,46 @@ class MigrateCommandTest extends TestCase
         $this->assertCount(2, $names);
     }
 
+    public function testProjectSchemaMigrationIsDiscoverableAndIdempotent(): void
+    {
+        $projectMigrationsDir = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'migrations';
+        $migrationName = '20261208120000_create_trans_van_schema.sql';
+        $migrationPath = $projectMigrationsDir . DIRECTORY_SEPARATOR . $migrationName;
+        $migrationFiles = MigrateCommand::listMigrationFiles($projectMigrationsDir, 'sqlite');
+
+        $this->assertContains($migrationPath, $migrationFiles);
+
+        $sql = file_get_contents($migrationPath);
+        $this->assertNotFalse($sql);
+
+        $db = DatabaseFactory::create(new Config([
+            'database' => [
+                'driver' => 'sqlite',
+                'file_path' => $this->dbPath,
+            ],
+        ]));
+
+        for ($attempt = 0; $attempt < 2; $attempt++) {
+            foreach ($this->splitSql($sql) as $statement) {
+                $db->exec($statement);
+            }
+        }
+
+        $tableStatement = $db->prepare('SELECT name FROM sqlite_master WHERE type = ? AND name = ?');
+        foreach ([
+            'utilisateurs',
+            'clients',
+            'categories',
+            'trajets',
+            'reservations',
+            'lignes_reservation',
+            'journal_actions',
+        ] as $table) {
+            $tableStatement->execute(['table', $table]);
+            $this->assertSame($table, $tableStatement->fetchColumn());
+        }
+    }
+
 
     public function testSplitSqlPreservesUtf8Characters(): void
     {
