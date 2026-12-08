@@ -1,0 +1,40 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Trajets — Trans-van{% endblock %}
+
+{% block body %}
+<h1>Trajets et billets</h1>
+
+{% if trips is empty %}
+    <p>Aucun trajet disponible.</p>
+{% else %}
+    <div class="table-scroll">
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">Départ</th>
+                    <th scope="col">Arrivée</th>
+                    <th scope="col">Date et heure</th>
+                    <th scope="col">Catégorie</th>
+                    <th scope="col">Prix par place</th>
+                    <th scope="col">Capacité</th>
+                    <th scope="col">Statut</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for trip in trips %}
+                    <tr>
+                        <td>{{ trip.origine }}</td>
+                        <td>{{ trip.destination }}</td>
+                        <td>{{ trip.depart_le }}</td>
+                        <td>{{ trip.categorie }}</td>
+                        <td>{{ trip.prix|number_format(0, ',', ' ') }} Ar</td>
+                        <td>{{ trip.capacite }} places</td>
+                        <td>{{ trip.statut == 'ouvert' ? 'Ouvert' : 'Fermé' }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endif %}
+{% endblock %}

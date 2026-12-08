@@ -17,6 +17,7 @@ use App\Utils\DatabaseFactory;
 use flight\Engine;
 use flight\net\Router;
 use App\Controller\ClientController;
+use App\Controller\TripController;
 
 return static function (Router $router, Engine $app, Config $config): void {
     $router->group('', function (Router $router) use ($config, $app) {
@@ -48,6 +49,15 @@ return static function (Router $router, Engine $app, Config $config): void {
                 $router->get('/clients/@id:[0-9]+/modifier', [ClientController::class, 'formulaire']);
                 $router->post('/clients/@id:[0-9]+/modifier', [ClientController::class, 'enregistrer'])
                     ->addMiddleware(AuthOriginMiddleware::class);
+            }, [
+                static function (array $params = []) use ($app): void {
+                    (new RoleMiddleware($app, ['utilisateur', 'gestionnaire', 'administrateur']))
+                        ->before($params);
+                },
+            ]);
+
+            $router->group('', function (Router $router) {
+                $router->get('/trips', [TripController::class, 'index']);
             }, [
                 static function (array $params = []) use ($app): void {
                     (new RoleMiddleware($app, ['utilisateur', 'gestionnaire', 'administrateur']))

@@ -37,6 +37,7 @@ class ClientViewsTest extends TestCase
         ]);
 
         $this->assertStringContainsString('href="/clients">Clients</a>', $html);
+        $this->assertStringContainsString('href="/trips">Trajets</a>', $html);
         $this->assertStringContainsString('action="/deconnexion"', $html);
         $this->assertStringContainsString('&lt;script&gt;Employe&lt;/script&gt;', $html);
         $this->assertStringNotContainsString('href="/connexion">Connexion</a>', $html);
