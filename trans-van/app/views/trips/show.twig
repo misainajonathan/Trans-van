@@ -10,6 +10,11 @@
     <button type="submit">Supprimer</button>
 </form>
 {% endif %}
+{% if can_hard_delete %}
+<form method="post" action="{{ base_url }}trips/{{ trip.id }}/supprimer-definitivement" onsubmit="return confirm('Supprimer définitivement ce trajet ? Cette action est irréversible.')">
+    <button type="submit">Supprimer définitivement</button>
+</form>
+{% endif %}
 <h1>{{ trip.origine }} vers {{ trip.destination }}</h1>
 
 <dl>

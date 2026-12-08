@@ -92,6 +92,18 @@ return static function (Router $router, Engine $app, Config $config): void {
                 },
             ]);
 
+            $router->group('', function (Router $router) {
+                $router->post('/clients/@id:[0-9]+/supprimer-definitivement', [ClientController::class, 'supprimerDefinitivement'])
+                    ->addMiddleware(AuthOriginMiddleware::class);
+                $router->post('/trips/@id:[0-9]+/supprimer-definitivement', [TripController::class, 'forceDelete'])
+                    ->addMiddleware(AuthOriginMiddleware::class);
+            }, [
+                static function (array $params = []) use ($app): void {
+                    (new RoleMiddleware($app, ['administrateur']))
+                        ->before($params);
+                },
+            ]);
+
             $router->group('/api', function (Router $router) {
                 $router->get('/posts', [PostController::class, 'apiIndex']);
                 $router->get('/posts/@id:[0-9]+', [PostController::class, 'apiShow']);

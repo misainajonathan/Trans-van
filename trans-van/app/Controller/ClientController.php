@@ -149,6 +149,7 @@ class ClientController
             'prev_url' => $prevUrl,
             'next_url' => $nextUrl,
             'has_active_filter' => $hasActiveFilter,
+            'is_admin' => $this->isAdmin(),
         ]);
     }
 
@@ -162,7 +163,10 @@ class ClientController
             $this->app->notFound();
             return;
         }
-        $this->app->render('clients/detail', ['client' => $client]);
+        $this->app->render('clients/detail', [
+            'client' => $client,
+            'is_admin' => $this->isAdmin(),
+        ]);
     }
 
     /**
@@ -251,6 +255,20 @@ class ClientController
 
     /**
      * @param string|int $id
+     */
+    public function supprimerDefinitivement($id): void
+    {
+        if (!$this->isAdmin()) {
+            $this->app->halt(403, 'Accès réservé à l’administrateur.');
+            return;
+        }
+
+        $this->db->runQuery('DELETE FROM clients WHERE id = ?', [(int) $id]);
+        $this->app->redirect('/clients');
+    }
+
+    /**
+     * @param string|int $id
      * @return array<string, mixed>|false
      */
     private function trouver($id)
@@ -261,6 +279,14 @@ class ClientController
         );
 
         return $statement->fetch(PDO::FETCH_ASSOC);
+    }
+
+    private function isAdmin(): bool
+    {
+        $user = $this->app->get('auth.user');
+        $role = is_array($user) ? ($user['role'] ?? null) : null;
+
+        return $role === 'administrateur';
     }
 
     private function normalizeFilterDate(string $value): string

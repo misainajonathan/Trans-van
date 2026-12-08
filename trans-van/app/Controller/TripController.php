@@ -161,6 +161,7 @@ class TripController
         $this->app->render('trips/show', [
             'trip' => $trip,
             'can_manage_trips' => $this->canManageTrips(),
+            'can_hard_delete' => $this->isAdmin(),
         ]);
     }
 
@@ -269,6 +270,20 @@ class TripController
             [(int) $id]
         );
 
+        $this->app->redirect('/trips');
+    }
+
+    /**
+     * @param string|int $id
+     */
+    public function forceDelete($id): void
+    {
+        if (!$this->isAdmin()) {
+            $this->app->halt(403, 'Accès réservé à l’administrateur.');
+            return;
+        }
+
+        $this->db->runQuery('DELETE FROM trajets WHERE id = ?', [(int) $id]);
         $this->app->redirect('/trips');
     }
 
@@ -408,6 +423,14 @@ class TripController
         $value = $data->$key ?? '';
 
         return is_scalar($value) ? (string) $value : '';
+    }
+
+    private function isAdmin(): bool
+    {
+        $user = $this->app->get('auth.user');
+        $role = is_array($user) ? ($user['role'] ?? null) : null;
+
+        return $role === 'administrateur';
     }
 
     private function canManageTrips(): bool
