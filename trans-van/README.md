@@ -56,6 +56,18 @@ php runway migrate
 # → http://localhost:8000/api/posts
 ```
 
+### Trans-van demo data
+
+The business schema is applied by the root-level migration when you run `php runway migrate`. The SQL scripts kept under `migrations/database/` are reference and demo-data files; Runway does not execute files from that subdirectory.
+
+To load the demo records into a disposable local database, run this after the migration:
+
+```bash
+sqlite3 migrations/database/trans_van.sqlite < migrations/database/seed.sql
+```
+
+This command assumes `DB_SQLITE_PATH=migrations/database/trans_van.sqlite` in `.env`, as in `.env.example`. If you configured another database path, use that path instead. The seed script deletes existing rows from the business tables before inserting its demo records; **do not run it against a database containing data you need to keep**. The `sqlite3` command-line tool must be installed separately from PHP's `pdo_sqlite` extension.
+
 ### Docker
 
 ```bash
