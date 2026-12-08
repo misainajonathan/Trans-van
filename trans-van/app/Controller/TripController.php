@@ -6,6 +6,7 @@ namespace App\Controller;
 
 use flight\database\SimplePdo;
 use flight\Engine;
+use DateTimeImmutable;
 use PDO;
 
 class TripController
@@ -59,5 +60,223 @@ class TripController
         $this->app->render('trips/show', [
             'trip' => $trip,
         ]);
+    }
+
+    public function createForm(): void
+    {
+        $this->renderForm([], [], '/trips/nouveau', 'Créer un trajet');
+    }
+
+    public function create(): void
+    {
+        $trip = $this->readFormData();
+        $errors = $this->validateTrip($trip);
+
+        if ($errors !== []) {
+            $this->renderForm($trip, $errors, '/trips/nouveau', 'Créer un trajet');
+            return;
+        }
+
+        $this->db->runQuery(
+            'INSERT INTO trajets (categorie_id, origine, destination, depart_le, prix, capacite, statut) '
+            . 'VALUES (?, ?, ?, ?, ?, ?, ?)',
+            [
+                (int) $trip['categorie_id'],
+                $trip['origine'],
+                $trip['destination'],
+                $trip['depart_le'],
+                (int) $trip['prix'],
+                (int) $trip['capacite'],
+                $trip['statut'],
+            ]
+        );
+
+        $this->app->redirect('/trips');
+    }
+
+    /**
+     * @param string|int $id
+     */
+    public function editForm($id): void
+    {
+        $trip = $this->findTrip($id);
+        if ($trip === false) {
+            $this->app->halt(404, 'Trajet introuvable.');
+            return;
+        }
+
+        $trip['depart_le'] = str_replace(' ', 'T', substr((string) $trip['depart_le'], 0, 16));
+        $this->renderForm($trip, [], '/trips/' . (int) $id . '/modifier', 'Modifier le trajet');
+    }
+
+    /**
+     * @param string|int $id
+     */
+    public function update($id): void
+    {
+        $existingTrip = $this->findTrip($id);
+        if ($existingTrip === false) {
+            $this->app->halt(404, 'Trajet introuvable.');
+            return;
+        }
+
+        $trip = $this->readFormData();
+        $errors = $this->validateTrip($trip);
+        $reservedSeats = $this->reservedSeats((int) $id);
+        if ((int) $trip['capacite'] < $reservedSeats) {
+            $errors[] = 'La capacité ne peut pas être inférieure aux places déjà réservées ('
+                . $reservedSeats . ').';
+        }
+
+        if ($errors !== []) {
+            $trip['id'] = (int) $id;
+            $this->renderForm(
+                $trip,
+                $errors,
+                '/trips/' . (int) $id . '/modifier',
+                'Modifier le trajet'
+            );
+            return;
+        }
+
+        $this->db->runQuery(
+            'UPDATE trajets SET categorie_id = ?, origine = ?, destination = ?, depart_le = ?, '
+            . 'prix = ?, capacite = ?, statut = ? WHERE id = ?',
+            [
+                (int) $trip['categorie_id'],
+                $trip['origine'],
+                $trip['destination'],
+                $trip['depart_le'],
+                (int) $trip['prix'],
+                (int) $trip['capacite'],
+                $trip['statut'],
+                (int) $id,
+            ]
+        );
+
+        $this->app->redirect('/trips/' . (int) $id);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function readFormData(): array
+    {
+        $data = $this->app->request()->data;
+        $departure = $this->dataString($data, 'depart_le');
+
+        return [
+            'origine' => trim($this->dataString($data, 'origine')),
+            'destination' => trim($this->dataString($data, 'destination')),
+            'depart_le' => $departure,
+            'categorie_id' => trim($this->dataString($data, 'categorie_id')),
+            'prix' => trim($this->dataString($data, 'prix')),
+            'capacite' => trim($this->dataString($data, 'capacite')),
+            'statut' => trim($this->dataString($data, 'statut')),
+        ];
+    }
+
+    /**
+     * @param array<string, string> $trip
+     * @return list<string>
+     */
+    private function validateTrip(array &$trip): array
+    {
+        $errors = [];
+
+        if ($trip['origine'] === '' || $trip['destination'] === '') {
+            $errors[] = 'L’origine et la destination sont obligatoires.';
+        } elseif (mb_strtolower($trip['origine']) === mb_strtolower($trip['destination'])) {
+            $errors[] = 'L’origine doit être différente de la destination.';
+        }
+
+        $departure = DateTimeImmutable::createFromFormat('!Y-m-d\\TH:i', $trip['depart_le']);
+        $dateErrors = DateTimeImmutable::getLastErrors();
+        if ($departure === false || ($dateErrors !== false && ($dateErrors['warning_count'] > 0 || $dateErrors['error_count'] > 0))) {
+            $errors[] = 'La date et l’heure de départ sont invalides.';
+        } else {
+            $trip['depart_le'] = $departure->format('Y-m-d H:i');
+        }
+
+        $categoryId = filter_var($trip['categorie_id'], FILTER_VALIDATE_INT);
+        if ($categoryId === false || $categoryId < 1) {
+            $errors[] = 'Sélectionnez une catégorie valide.';
+        } else {
+            $category = $this->db->runQuery('SELECT id FROM categories WHERE id = ?', [$categoryId]);
+            if ($category->fetchColumn() === false) {
+                $errors[] = 'La catégorie sélectionnée n’existe pas.';
+            }
+        }
+
+        $price = filter_var($trip['prix'], FILTER_VALIDATE_INT);
+        if ($price === false || $price < 0) {
+            $errors[] = 'Le prix doit être un nombre entier positif ou nul.';
+        }
+
+        $capacity = filter_var($trip['capacite'], FILTER_VALIDATE_INT);
+        if ($capacity === false || $capacity < 1) {
+            $errors[] = 'La capacité doit être un nombre entier supérieur à zéro.';
+        }
+
+        if (!in_array($trip['statut'], ['ouvert', 'ferme'], true)) {
+            $errors[] = 'Sélectionnez un statut valide.';
+        }
+
+        return $errors;
+    }
+
+    /**
+     * @param array<string, string> $trip
+     * @param list<string> $errors
+     */
+    private function renderForm(array $trip, array $errors, string $action, string $title): void
+    {
+        $categories = $this->db->runQuery('SELECT id, nom FROM categories ORDER BY nom ASC')
+            ->fetchAll(PDO::FETCH_ASSOC);
+
+        $this->app->render('trips/form', [
+            'trip' => $trip,
+            'errors' => $errors,
+            'categories' => $categories,
+            'form_action' => $action,
+            'form_title' => $title,
+        ]);
+    }
+
+    /**
+     * @param string|int $id
+     * @return array<string, mixed>|false
+     */
+    private function findTrip($id)
+    {
+        $statement = $this->db->runQuery(
+            'SELECT id, categorie_id, origine, destination, depart_le, prix, capacite, statut '
+            . 'FROM trajets WHERE id = ?',
+            [(int) $id]
+        );
+
+        return $statement->fetch(PDO::FETCH_ASSOC);
+    }
+
+    private function reservedSeats(int $tripId): int
+    {
+        $statement = $this->db->runQuery(
+            "SELECT COALESCE(SUM(l.quantite), 0) FROM lignes_reservation AS l "
+            . "INNER JOIN reservations AS r ON r.id = l.reservation_id "
+            . "WHERE l.trajet_id = ? AND r.statut <> 'annulee'",
+            [$tripId]
+        );
+
+        return (int) $statement->fetchColumn();
+    }
+
+    /**
+     * @param object $data
+     */
+    private function dataString($data, string $key): string
+    {
+        $value = $data->$key ?? '';
+
+        return is_scalar($value) ? (string) $value : '';
     }
 }

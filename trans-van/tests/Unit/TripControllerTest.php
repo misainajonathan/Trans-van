@@ -107,6 +107,97 @@ class TripControllerTest extends TestCase
         (new TripController($app, $this->createDatabase()))->show(999);
     }
 
+    public function testCreateStoresTripAndRedirectsToList(): void
+    {
+        $database = $this->createDatabase();
+        $database->exec("INSERT INTO categories (id, nom) VALUES (1, 'Standard')");
+        $formData = [
+            'origine' => 'Antananarivo',
+            'destination' => 'Toamasina',
+            'depart_le' => '2026-12-10T06:30',
+            'categorie_id' => '1',
+            'prix' => '55000',
+            'capacite' => '14',
+            'statut' => 'ouvert',
+        ];
+        $app = $this->createMappedApp($formData);
+        $redirect = null;
+        $app->map('redirect', static function (string $url) use (&$redirect): void {
+            $redirect = $url;
+        });
+
+        (new TripController($app, $database))->create();
+
+        $trip = $database->fetchRow('SELECT * FROM trajets WHERE id = 1');
+        $this->assertNotNull($trip);
+        $this->assertSame('2026-12-10 06:30', $trip['depart_le']);
+        $this->assertSame(55000, (int) $trip['prix']);
+        $this->assertSame(14, (int) $trip['capacite']);
+        $this->assertSame('/trips', $redirect);
+    }
+
+    public function testCreateRendersValidationErrorsWithoutInserting(): void
+    {
+        $database = $this->createDatabase();
+        $database->exec("INSERT INTO categories (id, nom) VALUES (1, 'Standard')");
+        $formData = [
+            'origine' => 'Antananarivo',
+            'destination' => 'Antananarivo',
+            'depart_le' => 'not-a-date',
+            'categorie_id' => '99',
+            'prix' => '-1',
+            'capacite' => '0',
+            'statut' => 'inconnu',
+        ];
+        $app = $this->createMappedApp($formData);
+        $rendered = null;
+        $app->map('render', static function (string $template, array $data) use (&$rendered): void {
+            $rendered = [$template, $data];
+        });
+
+        (new TripController($app, $database))->create();
+
+        $this->assertSame(0, (int) $database->fetchField('SELECT COUNT(*) FROM trajets'));
+        $this->assertNotNull($rendered);
+        $this->assertSame('trips/form', $rendered[0]);
+        $this->assertGreaterThanOrEqual(5, count($rendered[1]['errors']));
+    }
+
+    public function testUpdateCannotReduceCapacityBelowNonCancelledReservations(): void
+    {
+        $database = $this->createDatabase();
+        $database->exec("INSERT INTO categories (id, nom) VALUES (1, 'Standard')");
+        $database->exec(
+            "INSERT INTO trajets (id, categorie_id, origine, destination, depart_le, prix, capacite, statut) "
+            . "VALUES (4, 1, 'Antananarivo', 'Toamasina', '2026-12-10 06:30', 55000, 14, 'ouvert')"
+        );
+        $database->exec("INSERT INTO reservations (id, statut) VALUES (1, 'confirmee'), (2, 'annulee')");
+        $database->exec(
+            'INSERT INTO lignes_reservation (reservation_id, trajet_id, quantite) VALUES (1, 4, 5), (2, 4, 3)'
+        );
+        $formData = [
+            'origine' => 'Antananarivo',
+            'destination' => 'Toamasina',
+            'depart_le' => '2026-12-10T06:30',
+            'categorie_id' => '1',
+            'prix' => '55000',
+            'capacite' => '4',
+            'statut' => 'ouvert',
+        ];
+        $app = $this->createMappedApp($formData);
+        $rendered = null;
+        $app->map('render', static function (string $template, array $data) use (&$rendered): void {
+            $rendered = [$template, $data];
+        });
+
+        (new TripController($app, $database))->update(4);
+
+        $this->assertSame(14, (int) $database->fetchField('SELECT capacite FROM trajets WHERE id = 4'));
+        $this->assertNotNull($rendered);
+        $this->assertSame('trips/form', $rendered[0]);
+        $this->assertStringContainsString('5', implode(' ', $rendered[1]['errors']));
+    }
+
     private function createDatabase(): SimplePdo
     {
         $database = new SimplePdo('sqlite::memory:');
@@ -119,7 +210,27 @@ class TripControllerTest extends TestCase
             . 'destination TEXT NOT NULL, depart_le TEXT NOT NULL, prix INTEGER NOT NULL, '
             . 'capacite INTEGER NOT NULL, statut TEXT NOT NULL)'
         );
+        $database->exec(
+            'CREATE TABLE reservations (id INTEGER PRIMARY KEY, statut TEXT NOT NULL)'
+        );
+        $database->exec(
+            'CREATE TABLE lignes_reservation ('
+            . 'reservation_id INTEGER NOT NULL, trajet_id INTEGER NOT NULL, quantite INTEGER NOT NULL)'
+        );
 
         return $database;
+    }
+
+    /**
+     * @param array<string, string> $formData
+     */
+    private function createMappedApp(array $formData): Engine
+    {
+        $app = new Engine();
+        $app->map('request', static function () use ($formData) {
+            return (object) ['data' => (object) $formData];
+        });
+
+        return $app;
     }
 }

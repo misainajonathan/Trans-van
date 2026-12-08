@@ -67,6 +67,20 @@ return static function (Router $router, Engine $app, Config $config): void {
             ]);
 
             $router->group('', function (Router $router) {
+                $router->get('/trips/nouveau', [TripController::class, 'createForm']);
+                $router->post('/trips/nouveau', [TripController::class, 'create'])
+                    ->addMiddleware(AuthOriginMiddleware::class);
+                $router->get('/trips/@id:[0-9]+/modifier', [TripController::class, 'editForm']);
+                $router->post('/trips/@id:[0-9]+/modifier', [TripController::class, 'update'])
+                    ->addMiddleware(AuthOriginMiddleware::class);
+            }, [
+                static function (array $params = []) use ($app): void {
+                    (new RoleMiddleware($app, ['gestionnaire', 'administrateur']))
+                        ->before($params);
+                },
+            ]);
+
+            $router->group('', function (Router $router) {
                 $router->post('/clients/@id:[0-9]+/supprimer', [ClientController::class, 'supprimer'])
                     ->addMiddleware(AuthOriginMiddleware::class);
             }, [

@@ -4,6 +4,7 @@
 
 {% block body %}
 <p><a href="{{ base_url }}trips">Retour à la liste des trajets</a></p>
+<p><a href="{{ base_url }}trips/{{ trip.id }}/modifier">Modifier ce trajet</a></p>
 <h1>{{ trip.origine }} vers {{ trip.destination }}</h1>
 
 <dl>
