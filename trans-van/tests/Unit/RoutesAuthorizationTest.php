@@ -43,4 +43,56 @@ class RoutesAuthorizationTest extends TestCase
             }
         }
     }
+
+    public function testTripListRouteIsProtectedByRoleMiddleware(): void
+    {
+        $app = new Engine();
+        $router = $app->router();
+        $config = new Config(['database' => ['driver' => 'sqlite']]);
+        $registerRoutes = require dirname(__DIR__, 2) . '/app/config/routes.php';
+        $registerRoutes($router, $app, $config);
+
+        $tripRoutes = array_values(array_filter(
+            $router->getRoutes(),
+            static function (Route $route): bool {
+                return $route->pattern === '/trips';
+            }
+        ));
+
+        $this->assertCount(1, $tripRoutes);
+        $this->assertContains('GET', $tripRoutes[0]->methods);
+        $this->assertContains(SecurityHeadersMiddleware::class, $tripRoutes[0]->middleware);
+        $this->assertCount(1, array_filter(
+            $tripRoutes[0]->middleware,
+            static function ($middleware): bool {
+                return $middleware instanceof \Closure;
+            }
+        ));
+    }
+
+    public function testTripDetailRouteIsProtectedByRoleMiddleware(): void
+    {
+        $app = new Engine();
+        $router = $app->router();
+        $config = new Config(['database' => ['driver' => 'sqlite']]);
+        $registerRoutes = require dirname(__DIR__, 2) . '/app/config/routes.php';
+        $registerRoutes($router, $app, $config);
+
+        $detailRoutes = array_values(array_filter(
+            $router->getRoutes(),
+            static function (Route $route): bool {
+                return $route->pattern === '/trips/@id:[0-9]+';
+            }
+        ));
+
+        $this->assertCount(1, $detailRoutes);
+        $this->assertContains('GET', $detailRoutes[0]->methods);
+        $this->assertContains(SecurityHeadersMiddleware::class, $detailRoutes[0]->middleware);
+        $this->assertCount(1, array_filter(
+            $detailRoutes[0]->middleware,
+            static function ($middleware): bool {
+                return $middleware instanceof \Closure;
+            }
+        ));
+    }
 }
