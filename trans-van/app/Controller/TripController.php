@@ -25,16 +25,48 @@ class TripController
 
     public function index(): void
     {
+        $query = $this->app->request()->query;
+        $sortableColumns = [
+            'origine' => 't.origine',
+            'destination' => 't.destination',
+            'depart_le' => 't.depart_le',
+            'categorie' => 'c.nom',
+            'prix' => 't.prix',
+            'capacite' => 't.capacite',
+            'statut' => 't.statut',
+        ];
+        $sort = $this->queryString($query, 'sort');
+        if (!isset($sortableColumns[$sort])) {
+            $sort = 'depart_le';
+        }
+
+        $direction = strtolower($this->queryString($query, 'direction'));
+        if (!in_array($direction, ['asc', 'desc'], true)) {
+            $direction = 'asc';
+        }
+
         $statement = $this->db->runQuery(
             'SELECT t.id, t.origine, t.destination, t.depart_le, t.prix, t.capacite, t.statut, c.nom AS categorie '
             . 'FROM trajets AS t '
             . 'INNER JOIN categories AS c ON c.id = t.categorie_id '
-            . 'ORDER BY t.depart_le ASC, t.id ASC'
+            . 'ORDER BY ' . $sortableColumns[$sort] . ' ' . strtoupper($direction) . ', t.id ASC'
         );
+
+        $sortUrls = [];
+        foreach (array_keys($sortableColumns) as $column) {
+            $nextDirection = $sort === $column && $direction === 'asc' ? 'desc' : 'asc';
+            $sortUrls[$column] = '/trips?' . http_build_query([
+                'sort' => $column,
+                'direction' => $nextDirection,
+            ]);
+        }
 
         $this->app->render('trips/index', [
             'trips' => $statement->fetchAll(PDO::FETCH_ASSOC),
             'can_manage_trips' => $this->canManageTrips(),
+            'sort' => $sort,
+            'direction' => $direction,
+            'sort_urls' => $sortUrls,
         ]);
     }
 
@@ -288,5 +320,15 @@ class TripController
         $role = is_array($user) ? ($user['role'] ?? null) : null;
 
         return is_string($role) && in_array($role, ['gestionnaire', 'administrateur'], true);
+    }
+
+    /**
+     * @param object $query
+     */
+    private function queryString($query, string $key): string
+    {
+        $value = $query->$key ?? '';
+
+        return is_scalar($value) ? trim((string) $value) : '';
     }
 }

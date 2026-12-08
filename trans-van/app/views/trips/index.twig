@@ -15,13 +15,13 @@
         <table>
             <thead>
                 <tr>
-                    <th scope="col">Départ</th>
-                    <th scope="col">Arrivée</th>
-                    <th scope="col">Date et heure</th>
-                    <th scope="col">Catégorie</th>
-                    <th scope="col">Prix par place</th>
-                    <th scope="col">Capacité</th>
-                    <th scope="col">Statut</th>
+                    <th scope="col"><a href="{{ base_url }}{{ sort_urls.origine|trim('/') }}">Départ{% if sort == 'origine' %} {{ direction == 'asc' ? '↑' : '↓' }}{% endif %}</a></th>
+                    <th scope="col"><a href="{{ base_url }}{{ sort_urls.destination|trim('/') }}">Arrivée{% if sort == 'destination' %} {{ direction == 'asc' ? '↑' : '↓' }}{% endif %}</a></th>
+                    <th scope="col"><a href="{{ base_url }}{{ sort_urls.depart_le|trim('/') }}">Date et heure{% if sort == 'depart_le' %} {{ direction == 'asc' ? '↑' : '↓' }}{% endif %}</a></th>
+                    <th scope="col"><a href="{{ base_url }}{{ sort_urls.categorie|trim('/') }}">Catégorie{% if sort == 'categorie' %} {{ direction == 'asc' ? '↑' : '↓' }}{% endif %}</a></th>
+                    <th scope="col"><a href="{{ base_url }}{{ sort_urls.prix|trim('/') }}">Prix par place{% if sort == 'prix' %} {{ direction == 'asc' ? '↑' : '↓' }}{% endif %}</a></th>
+                    <th scope="col"><a href="{{ base_url }}{{ sort_urls.capacite|trim('/') }}">Capacité{% if sort == 'capacite' %} {{ direction == 'asc' ? '↑' : '↓' }}{% endif %}</a></th>
+                    <th scope="col"><a href="{{ base_url }}{{ sort_urls.statut|trim('/') }}">Statut{% if sort == 'statut' %} {{ direction == 'asc' ? '↑' : '↓' }}{% endif %}</a></th>
                     <th scope="col">Fiche</th>
                 </tr>
             </thead>

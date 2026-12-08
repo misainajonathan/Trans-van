@@ -7,6 +7,8 @@ namespace Tests\Unit;
 use App\Controller\TripController;
 use flight\database\SimplePdo;
 use flight\Engine;
+use flight\util\Collection;
+use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
 class TripControllerTest extends TestCase
@@ -21,10 +23,7 @@ class TripControllerTest extends TestCase
             . "(2, 1, 'Antananarivo', 'Antsirabe', '2026-12-09 08:00', 25000, 18, 'ouvert')"
         );
 
-        $app = $this->getMockBuilder(Engine::class)
-            ->disableOriginalConstructor()
-            ->addMethods(['render'])
-            ->getMock();
+        $app = $this->createIndexApp();
 
         $app->expects($this->once())
             ->method('render')
@@ -45,10 +44,7 @@ class TripControllerTest extends TestCase
 
     public function testIndexRendersEmptyListWhenNoTripsExist(): void
     {
-        $app = $this->getMockBuilder(Engine::class)
-            ->disableOriginalConstructor()
-            ->addMethods(['render'])
-            ->getMock();
+        $app = $this->createIndexApp();
 
         $app->expects($this->once())
             ->method('render')
@@ -64,15 +60,7 @@ class TripControllerTest extends TestCase
 
     public function testReadOnlyUserDoesNotReceiveTripManagementActions(): void
     {
-        $app = $this->getMockBuilder(Engine::class)
-            ->disableOriginalConstructor()
-            ->onlyMethods(['get'])
-            ->addMethods(['render'])
-            ->getMock();
-        $app->expects($this->once())
-            ->method('get')
-            ->with('auth.user')
-            ->willReturn(['id' => 7, 'role' => 'utilisateur']);
+        $app = $this->createIndexApp([], 'utilisateur');
         $app->expects($this->once())
             ->method('render')
             ->with(
@@ -87,15 +75,7 @@ class TripControllerTest extends TestCase
 
     public function testManagerReceivesTripManagementActions(): void
     {
-        $app = $this->getMockBuilder(Engine::class)
-            ->disableOriginalConstructor()
-            ->onlyMethods(['get'])
-            ->addMethods(['render'])
-            ->getMock();
-        $app->expects($this->once())
-            ->method('get')
-            ->with('auth.user')
-            ->willReturn(['id' => 2, 'role' => 'gestionnaire']);
+        $app = $this->createIndexApp([], 'gestionnaire');
         $app->expects($this->once())
             ->method('render')
             ->with(
@@ -106,6 +86,36 @@ class TripControllerTest extends TestCase
             );
 
         (new TripController($app, $this->createDatabase()))->index();
+    }
+
+    public function testIndexSortsAllTripsByRequestedColumnAndDirection(): void
+    {
+        $database = $this->createDatabase();
+        $database->exec("INSERT INTO categories (id, nom) VALUES (1, 'Standard'), (2, 'VIP')");
+        $database->exec(
+            "INSERT INTO trajets (id, categorie_id, origine, destination, depart_le, prix, capacite, statut) VALUES "
+            . "(1, 1, 'Antananarivo', 'Antsirabe', '2026-12-10 06:30', 25000, 14, 'ouvert'), "
+            . "(2, 2, 'Antananarivo', 'Toamasina', '2026-12-11 06:30', 55000, 14, 'ouvert'), "
+            . "(3, 1, 'Antananarivo', 'Mahajanga', '2026-12-12 06:30', 40000, 14, 'ouvert')"
+        );
+        $app = $this->createIndexApp(['sort' => 'prix', 'direction' => 'desc']);
+
+        $app->expects($this->once())
+            ->method('render')
+            ->with(
+                'trips/index',
+                $this->callback(static function (array $data): bool {
+                    return $data['sort'] === 'prix'
+                        && $data['direction'] === 'desc'
+                        && array_column($data['trips'], 'destination') === [
+                            'Toamasina',
+                            'Mahajanga',
+                            'Antsirabe',
+                        ];
+                })
+            );
+
+        (new TripController($app, $database))->index();
     }
 
     public function testShowRendersTripDetailsAndItsCategory(): void
@@ -265,6 +275,26 @@ class TripControllerTest extends TestCase
         );
 
         return $database;
+    }
+
+    /**
+     * @param array<string, string> $query
+        * @return Engine&MockObject
+     */
+    private function createIndexApp(array $query = [], string $role = 'utilisateur'): Engine
+    {
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->onlyMethods(['get'])
+            ->addMethods(['render', 'request'])
+            ->getMock();
+        $app->method('get')
+            ->with('auth.user')
+            ->willReturn(['id' => 1, 'role' => $role]);
+        $app->method('request')
+            ->willReturn((object) ['query' => new Collection($query)]);
+
+        return $app;
     }
 
     /**
