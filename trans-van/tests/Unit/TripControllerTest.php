@@ -62,6 +62,52 @@ class TripControllerTest extends TestCase
         (new TripController($app, $this->createDatabase()))->index();
     }
 
+    public function testReadOnlyUserDoesNotReceiveTripManagementActions(): void
+    {
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->onlyMethods(['get'])
+            ->addMethods(['render'])
+            ->getMock();
+        $app->expects($this->once())
+            ->method('get')
+            ->with('auth.user')
+            ->willReturn(['id' => 7, 'role' => 'utilisateur']);
+        $app->expects($this->once())
+            ->method('render')
+            ->with(
+                'trips/index',
+                $this->callback(static function (array $data): bool {
+                    return $data['can_manage_trips'] === false;
+                })
+            );
+
+        (new TripController($app, $this->createDatabase()))->index();
+    }
+
+    public function testManagerReceivesTripManagementActions(): void
+    {
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->onlyMethods(['get'])
+            ->addMethods(['render'])
+            ->getMock();
+        $app->expects($this->once())
+            ->method('get')
+            ->with('auth.user')
+            ->willReturn(['id' => 2, 'role' => 'gestionnaire']);
+        $app->expects($this->once())
+            ->method('render')
+            ->with(
+                'trips/index',
+                $this->callback(static function (array $data): bool {
+                    return $data['can_manage_trips'] === true;
+                })
+            );
+
+        (new TripController($app, $this->createDatabase()))->index();
+    }
+
     public function testShowRendersTripDetailsAndItsCategory(): void
     {
         $database = $this->createDatabase();

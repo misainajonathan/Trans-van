@@ -4,7 +4,9 @@
 
 {% block body %}
 <h1>Trajets et billets</h1>
+{% if can_manage_trips %}
 <p><a href="{{ base_url }}trips/nouveau">Créer un trajet</a></p>
+{% endif %}
 
 {% if trips is empty %}
     <p>Aucun trajet disponible.</p>

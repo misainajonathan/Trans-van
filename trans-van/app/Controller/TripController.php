@@ -34,6 +34,7 @@ class TripController
 
         $this->app->render('trips/index', [
             'trips' => $statement->fetchAll(PDO::FETCH_ASSOC),
+            'can_manage_trips' => $this->canManageTrips(),
         ]);
     }
 
@@ -59,6 +60,7 @@ class TripController
 
         $this->app->render('trips/show', [
             'trip' => $trip,
+            'can_manage_trips' => $this->canManageTrips(),
         ]);
     }
 
@@ -278,5 +280,13 @@ class TripController
         $value = $data->$key ?? '';
 
         return is_scalar($value) ? (string) $value : '';
+    }
+
+    private function canManageTrips(): bool
+    {
+        $user = $this->app->get('auth.user');
+        $role = is_array($user) ? ($user['role'] ?? null) : null;
+
+        return is_string($role) && in_array($role, ['gestionnaire', 'administrateur'], true);
     }
 }

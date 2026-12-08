@@ -59,6 +59,9 @@ class RoleMiddlewareTest extends TestCase
         $_SESSION['utilisateur'] = ['id' => 1, 'role' => 'gestionnaire'];
         $app = $this->createAppMock();
         $app->expects($this->never())->method('halt');
+        $app->expects($this->once())
+            ->method('set')
+            ->with('auth.user', $_SESSION['utilisateur']);
 
         (new RoleMiddleware($app, ['gestionnaire', 'administrateur']))->before([]);
     }
@@ -71,6 +74,7 @@ class RoleMiddlewareTest extends TestCase
         $response = new Response();
         $app = $this->getMockBuilder(Engine::class)
             ->disableOriginalConstructor()
+            ->onlyMethods(['set'])
             ->addMethods(['response', 'halt'])
             ->getMock();
         $app->method('response')->willReturn($response);
