@@ -22,14 +22,15 @@ CREATE TABLE utilisateurs (
 
 -- Passagers
 CREATE TABLE clients (
-    id         INTEGER PRIMARY KEY AUTOINCREMENT,
-    prenom     TEXT NOT NULL,
-    nom        TEXT NOT NULL,
-    telephone  TEXT NOT NULL,
-    email      TEXT UNIQUE,
-    adresse    TEXT,
-    cree_le    TEXT NOT NULL DEFAULT (datetime('now')),
-    supprime_le TEXT            -- suppression logique : NULL = actif
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    prenom      TEXT NOT NULL,
+    nom         TEXT NOT NULL,
+    telephone   TEXT NOT NULL,
+    email       TEXT UNIQUE,
+    adresse     TEXT,
+    cree_le     TEXT NOT NULL DEFAULT (datetime('now')),
+    supprime_le TEXT,           -- conservé pour compatibilité existante
+    deleted_at  TEXT            -- suppression logique : NULL = actif
 );
 
 -- Catégories de trajets (ex. Standard, VIP, Express)
@@ -51,6 +52,7 @@ CREATE TABLE trajets (
     statut       TEXT    NOT NULL DEFAULT 'ouvert'
                  CHECK (statut IN ('ouvert', 'ferme')),
     cree_le      TEXT    NOT NULL DEFAULT (datetime('now')),
+    deleted_at   TEXT,                                -- suppression logique : NULL = actif
     FOREIGN KEY (categorie_id) REFERENCES categories(id) ON DELETE RESTRICT,
     CHECK (origine <> destination)
 );
@@ -93,8 +95,10 @@ CREATE TABLE journal_actions (
 
 -- Index pour les recherches, filtres et jointures
 CREATE INDEX idx_clients_nom          ON clients(nom, prenom);
+CREATE INDEX idx_clients_deleted_at   ON clients(deleted_at);
 CREATE INDEX idx_trajets_categorie    ON trajets(categorie_id);
 CREATE INDEX idx_trajets_parcours     ON trajets(origine, destination, depart_le);
+CREATE INDEX idx_trajets_deleted_at   ON trajets(deleted_at);
 CREATE INDEX idx_reservations_client  ON reservations(client_id);
 CREATE INDEX idx_reservations_user    ON reservations(utilisateur_id);
 CREATE INDEX idx_reservations_statut  ON reservations(statut);
