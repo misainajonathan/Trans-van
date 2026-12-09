@@ -289,7 +289,7 @@ class TripControllerTest extends TestCase
             'CREATE TABLE trajets ('
             . 'id INTEGER PRIMARY KEY, categorie_id INTEGER NOT NULL, origine TEXT NOT NULL, '
             . 'destination TEXT NOT NULL, depart_le TEXT NOT NULL, prix INTEGER NOT NULL, '
-            . 'capacite INTEGER NOT NULL, statut TEXT NOT NULL)'
+            . 'capacite INTEGER NOT NULL, statut TEXT NOT NULL, deleted_at TEXT)'
         );
         $database->exec(
             'CREATE TABLE reservations (id INTEGER PRIMARY KEY, statut TEXT NOT NULL)'
@@ -304,7 +304,7 @@ class TripControllerTest extends TestCase
 
     /**
      * @param array<string, string> $query
-        * @return Engine&MockObject
+     * @return Engine&MockObject
      */
     private function createIndexApp(array $query = [], string $role = 'utilisateur'): Engine
     {

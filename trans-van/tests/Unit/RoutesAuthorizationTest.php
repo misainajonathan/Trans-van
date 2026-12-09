@@ -28,7 +28,7 @@ class RoutesAuthorizationTest extends TestCase
             }
         ));
 
-        $this->assertCount(7, $clientRoutes);
+        $this->assertCount(8, $clientRoutes);
         foreach ($clientRoutes as $route) {
             $this->assertContains(SecurityHeadersMiddleware::class, $route->middleware);
             $this->assertCount(1, array_filter(
