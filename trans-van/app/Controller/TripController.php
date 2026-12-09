@@ -59,7 +59,7 @@ class TripController
 
         $date = $this->normalizeFilterDate($this->queryString($query, 'date'));
 
-        $whereClauses = [];
+        $whereClauses = ['t.deleted_at IS NULL'];
         $parameters = [];
 
         if ($search !== '') {
@@ -148,7 +148,7 @@ class TripController
             . 'c.nom AS categorie, c.description AS description_categorie '
             . 'FROM trajets AS t '
             . 'INNER JOIN categories AS c ON c.id = t.categorie_id '
-            . 'WHERE t.id = ?',
+            . 'WHERE t.id = ? AND t.deleted_at IS NULL',
             [(int) $id]
         );
         $trip = $statement->fetch(PDO::FETCH_ASSOC);
@@ -161,6 +161,7 @@ class TripController
         $this->app->render('trips/show', [
             'trip' => $trip,
             'can_manage_trips' => $this->canManageTrips(),
+            'can_hard_delete' => $this->isAdmin(),
         ]);
     }
 
@@ -243,7 +244,7 @@ class TripController
 
         $this->db->runQuery(
             'UPDATE trajets SET categorie_id = ?, origine = ?, destination = ?, depart_le = ?, '
-            . 'prix = ?, capacite = ?, statut = ? WHERE id = ?',
+            . 'prix = ?, capacite = ?, statut = ? WHERE id = ? AND deleted_at IS NULL',
             [
                 (int) $trip['categorie_id'],
                 $trip['origine'],
@@ -257,6 +258,33 @@ class TripController
         );
 
         $this->app->redirect('/trips/' . (int) $id);
+    }
+
+    /**
+     * @param string|int $id
+     */
+    public function delete($id): void
+    {
+        $this->db->runQuery(
+            "UPDATE trajets SET deleted_at = datetime('now') WHERE id = ? AND deleted_at IS NULL",
+            [(int) $id]
+        );
+
+        $this->app->redirect('/trips');
+    }
+
+    /**
+     * @param string|int $id
+     */
+    public function forceDelete($id): void
+    {
+        if (!$this->isAdmin()) {
+            $this->app->halt(403, 'Accès réservé à l’administrateur.');
+            return;
+        }
+
+        $this->db->runQuery('DELETE FROM trajets WHERE id = ?', [(int) $id]);
+        $this->app->redirect('/trips');
     }
 
     /**
@@ -353,7 +381,7 @@ class TripController
     {
         $statement = $this->db->runQuery(
             'SELECT id, categorie_id, origine, destination, depart_le, prix, capacite, statut '
-            . 'FROM trajets WHERE id = ?',
+            . 'FROM trajets WHERE id = ? AND deleted_at IS NULL',
             [(int) $id]
         );
 
@@ -395,6 +423,14 @@ class TripController
         $value = $data->$key ?? '';
 
         return is_scalar($value) ? (string) $value : '';
+    }
+
+    private function isAdmin(): bool
+    {
+        $user = $this->app->get('auth.user');
+        $role = is_array($user) ? ($user['role'] ?? null) : null;
+
+        return $role === 'administrateur';
     }
 
     private function canManageTrips(): bool
