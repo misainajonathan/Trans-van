@@ -4,485 +4,54 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}Trans-van{% endblock %}</title>
-    <style nonce="{{ csp_nonce }}">
-        :root {
-            --bg: #0b111b;
-            --bg-elevated: #101826;
-            --primary: #162234;
-            --panel: #131d2d;
-            --panel-hover: #19263b;
-            --text: #f1f5f9;
-            --text-secondary: #cbd5e1;
-            --muted: #94a3b8;
-            --accent: #38bdf8;
-            --accent-strong: #0284c7;
-            --accent-hover: #7dd3fc;
-            --success-bg: rgba(16, 185, 129, 0.14);
-            --success-border: rgba(16, 185, 129, 0.45);
-            --success-text: #6ee7b7;
-            --danger-bg: rgba(239, 68, 68, 0.14);
-            --danger-border: rgba(239, 68, 68, 0.45);
-            --danger-text: #fca5a5;
-            --border: #243247;
-            --border-strong: #334663;
-            --radius: 12px;
-            --radius-sm: 8px;
-            --shadow: 0 10px 25px -5px rgba(2, 6, 23, 0.55);
-            --sidebar-w: 250px;
-        }
-        * { box-sizing: border-box; }
-        body {
-            margin: 0;
-            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-            background: radial-gradient(circle at top right, #132036 0%, var(--bg) 55%);
-            color: var(--text);
-            line-height: 1.55;
-            min-height: 100vh;
-        }
-        a {
-            color: var(--accent);
-            text-decoration: none;
-            transition: color 0.15s ease, background-color 0.15s ease;
-        }
-        a:hover { color: var(--accent-hover); text-decoration: underline; }
-        a:focus-visible,
-        button:focus-visible,
-        input:focus-visible,
-        select:focus-visible,
-        textarea:focus-visible {
-            outline: 2px solid var(--accent);
-            outline-offset: 2px;
-        }
- 
-        /* Structure : menu latéral + contenu */
-        .shell {
-            display: grid;
-            grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
-            min-height: 100vh;
-        }
-        .content {
-            display: flex;
-            flex-direction: column;
-            min-width: 0;
-        }
- 
-        /* Menu latéral & logo */
-        .sidebar {
-            position: sticky;
-            top: 0;
-            height: 100vh;
-            display: flex;
-            flex-direction: column;
-            gap: 1.5rem;
-            padding: 1.25rem 1rem;
-            background: rgba(22, 34, 52, 0.94);
-            border-right: 1px solid var(--border-strong);
-        }
-        .sidebar .brand {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.75rem;
-            padding: 0.25rem 0.5rem;
-            color: var(--text);
-            font-weight: 700;
-            white-space: nowrap;
-        }
-        .sidebar .brand:hover { text-decoration: none; color: #ffffff; }
-        .sidebar .brand-mark {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 38px;
-            height: 38px;
-            border-radius: 10px;
-            background: linear-gradient(135deg, var(--accent) 0%, var(--accent-strong) 100%);
-            color: #06121e;
-            box-shadow: 0 4px 12px rgba(56, 189, 248, 0.28);
-            flex-shrink: 0;
-        }
-        .sidebar .brand-text {
-            display: flex;
-            flex-direction: column;
-            line-height: 1.15;
-        }
-        .sidebar .brand-name {
-            font-size: 1.12rem;
-            letter-spacing: -0.01em;
-        }
-        .sidebar .brand-tagline {
-            font-size: 0.68rem;
-            font-weight: 500;
-            color: var(--muted);
-            letter-spacing: 0.03em;
-            text-transform: uppercase;
-        }
-        .sidebar nav {
-            display: flex;
-            flex-direction: column;
-            gap: 0.25rem;
-        }
-        .sidebar nav a {
-            display: block;
-            padding: 0.65rem 0.75rem;
-            border-radius: var(--radius-sm);
-            border: 1px solid transparent;
-            color: var(--text-secondary);
-            font-size: 0.95rem;
-            font-weight: 500;
-        }
-        .sidebar nav a:hover {
-            background: var(--panel-hover);
-            color: var(--text);
-            text-decoration: none;
-        }
-        .sidebar nav a.is-active {
-            background: rgba(56, 189, 248, 0.14);
-            border-color: rgba(56, 189, 248, 0.45);
-            color: var(--accent-hover);
-            font-weight: 650;
-        }
-        .sidebar-footer {
-            margin-top: auto;
-            display: flex;
-            flex-direction: column;
-            gap: 0.75rem;
-        }
-        .sidebar-footer form { display: block; }
-        .sidebar-footer button { width: 100%; }
-        .sidebar-user {
-            padding: 0 0.75rem;
-            font-size: 0.85rem;
-            color: var(--muted);
-        }
- 
-        /* Conteneur principal */
-        main {
-            width: 100%;
-            max-width: 1040px;
-            margin: 2rem auto 3rem;
-            padding: 0 1.5rem;
-            flex: 1;
-        }
-        .page-header {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            justify-content: space-between;
-            gap: 1rem;
-            margin-bottom: 1.5rem;
-        }
-        .page-header h1 { margin-bottom: 0; }
-        /* Action principale de l'en-tête de page (ex. « Créer un trajet ») */
-        .page-header > a:not(.back-link) {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            padding: 0.6rem 1.1rem;
-            border-radius: var(--radius-sm);
-            border: 1px solid var(--accent);
-            background: var(--accent);
-            color: #06121e;
-            font-size: 0.92rem;
-            font-weight: 650;
-        }
-        .page-header > a:not(.back-link):hover {
-            background: var(--accent-hover);
-            border-color: var(--accent-hover);
-            text-decoration: none;
-        }
-        .back-link {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.4rem;
-            font-size: 0.9rem;
-            color: var(--muted);
-            margin-bottom: 0.75rem;
-        }
-        .back-link:hover { color: var(--accent); text-decoration: none; }
- 
-        h1 {
-            margin: 0 0 0.5rem;
-            font-size: 1.75rem;
-            font-weight: 700;
-            letter-spacing: -0.02em;
-            color: var(--text);
-        }
-        h2 {
-            margin: 0 0 1rem;
-            font-size: 1.18rem;
-            font-weight: 650;
-            color: var(--text);
-        }
-        p { margin: 0 0 1rem; }
-        .muted { color: var(--muted); font-size: 0.9rem; }
- 
-        /* Cartes et sections */
-        .card,
-        main > section {
-            background: var(--panel);
-            border: 1px solid var(--border);
-            border-radius: var(--radius);
-            padding: 1.5rem;
-            margin-bottom: 1.25rem;
-            box-shadow: var(--shadow);
-        }
- 
-        /* Messages (ton clair et structuré) */
-        [role="status"] {
-            background: var(--success-bg);
-            border: 1px solid var(--success-border);
-            color: var(--success-text);
-            padding: 0.85rem 1.1rem;
-            border-radius: var(--radius-sm);
-            margin-bottom: 1.25rem;
-            font-weight: 500;
-        }
-        [role="alert"] {
-            background: var(--danger-bg);
-            border: 1px solid var(--danger-border);
-            color: var(--danger-text);
-            padding: 0.95rem 1.15rem;
-            border-radius: var(--radius-sm);
-            margin-bottom: 1.25rem;
-        }
-        [role="alert"] h2 {
-            font-size: 1rem;
-            color: var(--danger-text);
-            margin-bottom: 0.45rem;
-        }
-        [role="alert"] ul {
-            margin: 0;
-            padding-left: 1.25rem;
-        }
- 
-        /* Formulaires & boutons de base */
-        form {
-            display: grid;
-            gap: 1rem;
-        }
-        form > div {
-            display: flex;
-            flex-direction: column;
-            gap: 0.35rem;
-        }
-        /* Formulaires de filtre / recherche (GET) : champs sur une ligne, comme la liste clients */
-        form[method="get" i] {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: flex-end;
-            gap: 0.85rem;
-        }
-        form[method="get" i] > div {
-            flex: 1 1 180px;
-        }
-        label {
-            font-size: 0.9rem;
-            font-weight: 600;
-            color: var(--text-secondary);
-        }
-        input[type="text"],
-        input[type="email"],
-        input[type="tel"],
-        input[type="password"],
-        input[type="search"],
-        input[type="date"],
-        input[type="datetime-local"],
-        input[type="number"],
-        select,
-        textarea {
-            width: 100%;
-            padding: 0.62rem 0.85rem;
-            border-radius: var(--radius-sm);
-            border: 1px solid var(--border-strong);
-            background: var(--bg-elevated);
-            color: var(--text);
-            font: inherit;
-            font-size: 0.95rem;
-            transition: border-color 0.15s ease, box-shadow 0.15s ease;
-        }
-        input:hover,
-        select:hover,
-        textarea:hover {
-            border-color: var(--accent);
-        }
-        input::placeholder,
-        textarea::placeholder { color: var(--muted); }
-        button {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 0.45rem;
-            padding: 0.62rem 1.15rem;
-            border-radius: var(--radius-sm);
-            border: 1px solid transparent;
-            background: var(--accent);
-            color: #06121e;
-            font: inherit;
-            font-size: 0.94rem;
-            font-weight: 650;
-            cursor: pointer;
-            width: fit-content;
-            transition: background-color 0.15s ease, transform 0.08s ease;
-        }
-        button:hover { background: var(--accent-hover); }
-        button:active { transform: translateY(1px); }
-        button.btn-secondary {
-            background: var(--bg-elevated);
-            border-color: var(--border-strong);
-            color: var(--text);
-        }
-        button.btn-secondary:hover {
-            background: var(--panel-hover);
-            border-color: var(--accent);
-        }
- 
-        /* Tableaux & listes */
-        .table-scroll {
-            width: 100%;
-            overflow-x: auto;
-            background: var(--panel);
-            border: 1px solid var(--border);
-            border-radius: var(--radius);
-            box-shadow: var(--shadow);
-        }
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            text-align: left;
-            font-size: 0.94rem;
-        }
-        thead {
-            background: var(--primary);
-            border-bottom: 1px solid var(--border-strong);
-        }
-        th, td {
-            padding: 0.85rem 1rem;
-            border-bottom: 1px solid var(--border);
-            white-space: nowrap;
-        }
-        tbody tr:last-child td { border-bottom: none; }
-        tbody tr:hover { background: var(--panel-hover); }
-        th a {
-            color: var(--text);
-            font-weight: 650;
-        }
-        th a:hover { color: var(--accent); text-decoration: none; }
- 
-        dl {
-            display: grid;
-            grid-template-columns: minmax(160px, 220px) 1fr;
-            gap: 0.75rem 1.25rem;
-            margin: 0;
-        }
-        dt {
-            color: var(--muted);
-            font-weight: 600;
-            font-size: 0.9rem;
-        }
-        dd {
-            margin: 0;
-            color: var(--text);
-            font-weight: 500;
-        }
- 
-        ul.posts { list-style: none; padding: 0; margin: 0; }
-        ul.posts li { padding: 0.85rem 0; border-bottom: 1px solid var(--border); }
-        ul.posts li:last-child { border-bottom: none; }
-        code {
-            background: #080d15;
-            border: 1px solid var(--border);
-            padding: 0.15rem 0.45rem;
-            border-radius: 5px;
-            font-size: 0.88em;
-            color: var(--accent-hover);
-        }
- 
-        footer.site-footer {
-            border-top: 1px solid var(--border);
-            padding: 1.25rem 1.5rem;
-            color: var(--muted);
-            font-size: 0.85rem;
-            background: rgba(16, 24, 38, 0.8);
-        }
-        .footer-inner {
-            max-width: 1040px;
-            margin: 0 auto;
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: space-between;
-            gap: 0.75rem;
-        }
- 
-        @media (max-width: 860px) {
-            .shell { grid-template-columns: 1fr; }
-            .sidebar {
-                position: static;
-                height: auto;
-                gap: 0.75rem;
-                border-right: none;
-                border-bottom: 1px solid var(--border-strong);
-            }
-            .sidebar nav { flex-direction: row; flex-wrap: wrap; }
-            .sidebar-footer {
-                margin-top: 0;
-                flex-direction: row;
-                flex-wrap: wrap;
-                align-items: center;
-            }
-            .sidebar-footer button { width: auto; }
-        }
-        @media (max-width: 640px) {
-            main { margin: 1.25rem auto 2rem; padding: 0 1rem; }
-            dl { grid-template-columns: 1fr; gap: 0.25rem; }
-            dd { margin-bottom: 0.65rem; }
-        }
-    </style>
+    <link rel="stylesheet" href="{{ base_url }}assets/css/transvan.css" nonce="{{ csp_nonce }}">
+    <script src="{{ base_url }}assets/js/transvan.js" nonce="{{ csp_nonce }}" defer></script>
     {% block head %}{% endblock %}
 </head>
 <body>
-    <div class="shell">
-        <aside class="sidebar">
-            <a class="brand" href="{{ base_url }}">
-                <span class="brand-mark" aria-hidden="true">
+    <div class="tv-shell">
+        <aside class="tv-sidebar">
+            <a class="tv-brand" href="{{ base_url }}">
+                <span class="tv-brand-mark" aria-hidden="true">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M3 17h1m16 0h1M5 17a2 2 0 1 0 4 0m6 0a2 2 0 1 0 4 0"/>
                         <path d="M5 17H3v-6l2-5h12l4 5v6h-2m-10 0h6"/>
                         <path d="M3 11h18"/>
                     </svg>
                 </span>
-                <span class="brand-text">
-                    <span class="brand-name">Trans-van</span>
-                    <span class="brand-tagline">Transport &amp; Réservations</span>
+                <span class="tv-brand-text">
+                    <span class="tv-brand-name">Trans-van</span>
+                    <span class="tv-brand-tagline">Transport &amp; Réservations</span>
                 </span>
             </a>
  
-            <nav aria-label="Navigation principale" id="nav-principale">
-                <a href="{{ base_url }}" data-exact="1">Accueil</a>
-                <a href="{{ base_url }}clients">Clients</a>
-                <a href="{{ base_url }}trips">Trajets</a>
-                <a href="{{ base_url }}reservations">Réservations</a>
+            <nav class="tv-side-nav" aria-label="Navigation principale" id="nav-principale">
+                <a class="tv-side-link" href="{{ base_url }}" data-exact="1">Accueil</a>
+                <a class="tv-side-link" href="{{ base_url }}clients">Clients</a>
+                <a class="tv-side-link" href="{{ base_url }}trips">Trajets</a>
+                <a class="tv-side-link" href="{{ base_url }}reservations">Réservations</a>
                 {% if utilisateur is defined and utilisateur and utilisateur.role in ['gestionnaire', 'administrateur'] %}
-                    <a href="{{ base_url }}dashboard">Tableau de bord</a>
+                    <a class="tv-side-link" href="{{ base_url }}dashboard">Tableau de bord</a>
                 {% endif %}
-                <a href="{{ base_url }}profil">Profil</a>
+                <a class="tv-side-link" href="{{ base_url }}profil">Profil</a>
             </nav>
  
             {% if utilisateur is defined and utilisateur %}
-            <div class="sidebar-footer">
-                <form method="post" action="{{ base_url }}deconnexion">
-                    <button class="btn-secondary" type="submit">Déconnexion</button>
+            <div class="tv-side-footer">
+                <form class="tv-inline-form" method="post" action="{{ base_url }}deconnexion">
+                    <button class="tv-btn tv-btn-secondary" type="submit">Déconnexion</button>
                 </form>
-                <span class="sidebar-user">Connecté : {{ utilisateur.nom }}</span>
+                <span class="tv-side-user">Connecté : {{ utilisateur.nom }}</span>
             </div>
             {% endif %}
         </aside>
  
-        <div class="content">
-            <main>
+        <div class="tv-content">
+            <main class="tv-container">
                 {% block body %}{% endblock %}
             </main>
-            <footer class="site-footer">
-                <div class="footer-inner">
+            <footer class="tv-footer">
+                <div class="tv-footer-inner">
                     <span>Trans-van — Gestion des trajets, clients et réservations</span>
                     <span>Coopérative interurbaine</span>
                 </div>

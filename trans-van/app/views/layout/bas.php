@@ -4,9 +4,15 @@
 </main>
 <?php } else { ?>
 </main>
-        <footer class="tv-footer">&copy; <?= date('Y') ?> Trans-van</footer>
+        <footer class="tv-footer">
+            <div class="tv-footer-inner">
+                <span>Trans-van — Gestion des trajets, clients et réservations</span>
+                <span>Coopérative interurbaine</span>
+            </div>
+        </footer>
     </div>
 </div>
 <?php } ?>
 </body>
 </html>
+ 

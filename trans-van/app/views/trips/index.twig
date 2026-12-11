@@ -1,30 +1,38 @@
 {% extends 'layout.twig' %}
-
+ 
+{% import _self as ui %}
+ 
+{% macro sort_th(label, key, sort, direction, url) %}
+    <th scope="col" aria-sort="{{ sort == key ? (direction == 'asc' ? 'ascending' : 'descending') : 'none' }}">
+        <a href="{{ url }}">{{ label }}{% if sort == key %} {{ direction == 'asc' ? '▲' : '▼' }}{% endif %}</a>
+    </th>
+{% endmacro %}
+ 
 {% block title %}Trajets — Trans-van{% endblock %}
-
+ 
 {% block head %}
 <script src="{{ base_url }}assets/js/trip-search.js" nonce="{{ csp_nonce }}" defer></script>
 {% endblock %}
-
+ 
 {% block body %}
-<div class="page-header">
+<div class="tv-header">
     <h1>Trajets et billets</h1>
     {% if can_manage_trips %}
-        <a href="{{ base_url }}trips/nouveau">Créer un trajet</a>
+        <a class="tv-btn" href="{{ base_url }}trips/nouveau">Créer un trajet</a>
     {% endif %}
 </div>
-
-<section>
-    <form id="trip-search-form" method="get" action="{{ base_url }}trips">
+ 
+<div class="tv-card">
+    <form class="tv-form tv-form-inline" id="trip-search-form" method="get" action="{{ base_url }}trips">
         <input type="hidden" name="sort" value="{{ sort }}">
         <input type="hidden" name="direction" value="{{ direction }}">
-
-        <div>
+ 
+        <div class="tv-form-row">
             <label for="trip-search">Rechercher un trajet</label>
             <input id="trip-search" name="q" type="search" value="{{ search }}" autocomplete="off" placeholder="Ville ou catégorie">
         </div>
-
-        <div>
+ 
+        <div class="tv-form-row">
             <label for="trip-status">Statut</label>
             <select id="trip-status" name="statut">
                 <option value="">Tous les statuts</option>
@@ -32,8 +40,8 @@
                 <option value="ferme" {% if statut == 'ferme' %}selected{% endif %}>Fermé</option>
             </select>
         </div>
-
-        <div>
+ 
+        <div class="tv-form-row">
             <label for="trip-category">Catégorie</label>
             <select id="trip-category" name="categorie">
                 <option value="">Toutes les catégories</option>
@@ -44,42 +52,52 @@
                 {% endfor %}
             </select>
         </div>
-
-        <div>
+ 
+        <div class="tv-form-row">
             <label for="trip-date">Date de départ</label>
             <input id="trip-date" name="date" type="date" value="{{ date }}">
         </div>
-
-        <div>
-            <button type="submit">Filtrer</button>
+ 
+        <div class="tv-actions">
+            <button class="tv-btn" type="submit">Filtrer</button>
             {% if has_active_filter %}
-                <a href="{{ base_url }}trips">Réinitialiser</a>
+                <a class="tv-btn tv-btn-secondary" href="{{ base_url }}trips">Réinitialiser</a>
             {% endif %}
         </div>
     </form>
-</section>
-
+</div>
+ 
 {% if trips is empty %}
-    <div class="card">
+    <div class="tv-card tv-empty">
         {% if has_active_filter %}
-            <p>Aucun trajet ne correspond à vos critères de recherche ou de filtre. <a href="{{ base_url }}trips">Réinitialiser les filtres</a></p>
+            <h2>Aucun trajet ne correspond à votre recherche</h2>
+            <p>Modifiez vos critères ou réinitialisez les filtres.</p>
+            <div class="tv-actions">
+                <a class="tv-btn tv-btn-secondary" href="{{ base_url }}trips">Réinitialiser les filtres</a>
+            </div>
         {% else %}
-            <p>Aucun trajet disponible.</p>
+            <h2>Aucun trajet disponible</h2>
+            {% if can_manage_trips %}
+                <p>Créez le premier trajet pour commencer.</p>
+                <div class="tv-actions">
+                    <a class="tv-btn" href="{{ base_url }}trips/nouveau">Créer un trajet</a>
+                </div>
+            {% endif %}
         {% endif %}
     </div>
 {% else %}
-    <div class="table-scroll">
-        <table>
+    <div class="tv-table-wrap">
+        <table class="tv-table">
             <thead>
                 <tr>
-                    <th scope="col"><a href="{{ base_url }}{{ sort_urls.origine }}">Départ{% if sort == 'origine' %} {{ direction == 'asc' ? '↑' : '↓' }}{% endif %}</a></th>
-                    <th scope="col"><a href="{{ base_url }}{{ sort_urls.destination }}">Arrivée{% if sort == 'destination' %} {{ direction == 'asc' ? '↑' : '↓' }}{% endif %}</a></th>
-                    <th scope="col"><a href="{{ base_url }}{{ sort_urls.depart_le }}">Date et heure{% if sort == 'depart_le' %} {{ direction == 'asc' ? '↑' : '↓' }}{% endif %}</a></th>
-                    <th scope="col"><a href="{{ base_url }}{{ sort_urls.categorie }}">Catégorie{% if sort == 'categorie' %} {{ direction == 'asc' ? '↑' : '↓' }}{% endif %}</a></th>
-                    <th scope="col"><a href="{{ base_url }}{{ sort_urls.prix }}">Prix par place{% if sort == 'prix' %} {{ direction == 'asc' ? '↑' : '↓' }}{% endif %}</a></th>
-                    <th scope="col"><a href="{{ base_url }}{{ sort_urls.capacite }}">Capacité{% if sort == 'capacite' %} {{ direction == 'asc' ? '↑' : '↓' }}{% endif %}</a></th>
-                    <th scope="col"><a href="{{ base_url }}{{ sort_urls.statut }}">Statut{% if sort == 'statut' %} {{ direction == 'asc' ? '↑' : '↓' }}{% endif %}</a></th>
-                    <th scope="col">Fiche</th>
+                    {{ ui.sort_th('Départ', 'origine', sort, direction, base_url ~ sort_urls.origine) }}
+                    {{ ui.sort_th('Arrivée', 'destination', sort, direction, base_url ~ sort_urls.destination) }}
+                    {{ ui.sort_th('Date et heure', 'depart_le', sort, direction, base_url ~ sort_urls.depart_le) }}
+                    {{ ui.sort_th('Catégorie', 'categorie', sort, direction, base_url ~ sort_urls.categorie) }}
+                    {{ ui.sort_th('Prix par place', 'prix', sort, direction, base_url ~ sort_urls.prix) }}
+                    {{ ui.sort_th('Capacité', 'capacite', sort, direction, base_url ~ sort_urls.capacite) }}
+                    {{ ui.sort_th('Statut', 'statut', sort, direction, base_url ~ sort_urls.statut) }}
+                    <th scope="col">Actions</th>
                 </tr>
             </thead>
             <tbody>
@@ -91,8 +109,8 @@
                         <td>{{ trip.categorie }}</td>
                         <td>{{ trip.prix|number_format(0, ',', ' ') }} Ar</td>
                         <td>{{ trip.capacite }} places</td>
-                        <td>{{ trip.statut == 'ouvert' ? 'Ouvert' : 'Fermé' }}</td>
-                        <td><a href="{{ base_url }}trips/{{ trip.id }}">Détail</a></td>
+                        <td><span class="tv-badge{{ trip.statut == 'ouvert' ? ' tv-badge-success' : '' }}">{{ trip.statut == 'ouvert' ? 'Ouvert' : 'Fermé' }}</span></td>
+                        <td class="tv-table-actions"><a href="{{ base_url }}trips/{{ trip.id }}">Voir</a></td>
                     </tr>
                 {% endfor %}
             </tbody>
@@ -100,3 +118,4 @@
     </div>
 {% endif %}
 {% endblock %}
+ 

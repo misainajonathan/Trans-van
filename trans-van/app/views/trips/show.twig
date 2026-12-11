@@ -1,67 +1,50 @@
 {% extends 'layout.twig' %}
-
+ 
 {% block title %}{{ trip.origine }} vers {{ trip.destination }} — Trans-van{% endblock %}
-
+ 
 {% block body %}
-<p><a class="back-link" href="{{ base_url }}trips">← Retour à la liste des trajets</a></p>
-
-<div class="card">
-    <div class="page-header">
-        <h1>{{ trip.origine }} vers {{ trip.destination }}</h1>
+<nav class="tv-breadcrumb" aria-label="Fil d’Ariane">
+    <a href="{{ base_url }}trips">Trajets</a> &rsaquo;
+    <span>{{ trip.origine }} vers {{ trip.destination }}</span>
+</nav>
+ 
+<div class="tv-header">
+    <h1>{{ trip.origine }} vers {{ trip.destination }}</h1>
+    <div class="tv-actions">
+        <a class="tv-btn tv-btn-secondary" href="{{ base_url }}trips">Retour à la liste</a>
         {% if can_manage_trips %}
-            <a href="{{ base_url }}trips/{{ trip.id }}/modifier">Modifier ce trajet</a>
+            <a class="tv-btn tv-btn-secondary" href="{{ base_url }}trips/{{ trip.id }}/modifier">Modifier</a>
+            <form class="tv-inline-form" method="post" action="{{ base_url }}trips/{{ trip.id }}/supprimer"
+                  data-confirm="Supprimer ce trajet ?" data-confirm-label="Supprimer">
+                <button class="tv-btn tv-btn-danger" type="submit">Supprimer</button>
+            </form>
+        {% endif %}
+        {% if can_hard_delete %}
+            <form class="tv-inline-form" method="post" action="{{ base_url }}trips/{{ trip.id }}/supprimer-definitivement"
+                  data-confirm="Supprimer définitivement ce trajet ?"
+                  data-confirm-text="Cette action est irréversible."
+                  data-confirm-label="Supprimer définitivement">
+                <button class="tv-btn tv-btn-danger" type="submit">Supprimer définitivement</button>
+            </form>
         {% endif %}
     </div>
-
-    <dl>
-        <dt>Départ</dt>
-        <dd>{{ trip.depart_le }}</dd>
-
-        <dt>Catégorie</dt>
-        <dd>{{ trip.categorie }}</dd>
-
-        {% if trip.description_categorie %}
-            <dt>Description de la catégorie</dt>
-            <dd>{{ trip.description_categorie }}</dd>
-        {% endif %}
-
-        <dt>Prix par place</dt>
-        <dd>{{ trip.prix|number_format(0, ',', ' ') }} Ar</dd>
-
-        <dt>Capacité totale</dt>
-        <dd>{{ trip.capacite }} places</dd>
-
-        <dt>Statut</dt>
-        <dd>{{ trip.statut == 'ouvert' ? 'Ouvert aux réservations' : 'Fermé aux réservations' }}</dd>
-    </dl>
 </div>
-
-{% if can_manage_trips or can_hard_delete %}
-<section>
-    <h2>Actions sur le trajet</h2>
-    {% if can_manage_trips %}
-        <form method="post" action="{{ base_url }}trips/{{ trip.id }}/supprimer" data-confirm="Supprimer ce trajet ?">
-            <button type="submit">Supprimer</button>
-        </form>
+ 
+<div class="tv-card">
+    <dl class="tv-info-grid">
+        <div><dt>Départ</dt><dd>{{ trip.depart_le }}</dd></div>
+        <div><dt>Catégorie</dt><dd>{{ trip.categorie }}</dd></div>
+        <div><dt>Prix par place</dt><dd>{{ trip.prix|number_format(0, ',', ' ') }} Ar</dd></div>
+        <div><dt>Capacité totale</dt><dd>{{ trip.capacite }} places</dd></div>
+        <div>
+            <dt>Statut</dt>
+            <dd><span class="tv-badge{{ trip.statut == 'ouvert' ? ' tv-badge-success' : '' }}">{{ trip.statut == 'ouvert' ? 'Ouvert aux réservations' : 'Fermé aux réservations' }}</span></dd>
+        </div>
+    </dl>
+ 
+    {% if trip.description_categorie %}
+        <p class="tv-muted tv-note">{{ trip.description_categorie }}</p>
     {% endif %}
-    {% if can_hard_delete %}
-        <form method="post" action="{{ base_url }}trips/{{ trip.id }}/supprimer-definitivement" data-confirm="Supprimer définitivement ce trajet ? Cette action est irréversible.">
-            <button type="submit">Supprimer définitivement</button>
-        </form>
-    {% endif %}
-</section>
-{% endif %}
-
-{% if csp_nonce is defined and csp_nonce %}
-<script nonce="{{ csp_nonce }}">
-document.querySelectorAll('form[data-confirm]').forEach(function (form) {
-    form.addEventListener('submit', function (event) {
-        var message = form.getAttribute('data-confirm') || 'Confirmer cette action ?';
-        if (!window.confirm(message)) {
-            event.preventDefault();
-        }
-    });
-});
-</script>
-{% endif %}
+</div>
 {% endblock %}
+ 

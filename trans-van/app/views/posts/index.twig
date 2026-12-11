@@ -1,22 +1,26 @@
 {% extends 'layout.twig' %}
-
+ 
 {% block title %}Annonces — Trans-van{% endblock %}
-
+ 
 {% block body %}
-<div class="card">
+<div class="tv-header">
     <h1>Annonces</h1>
-    <p class="muted">Actualités et informations internes de la coopérative Trans-van.</p>
+</div>
+ 
+<div class="tv-card">
+    <p class="tv-muted">Actualités et informations internes de la coopérative Trans-van.</p>
     {% if posts is empty %}
         <p>Aucune annonce publiée pour le moment.</p>
     {% else %}
-        <ul class="posts">
+        <ul class="tv-list">
             {% for post in posts %}
                 <li>
                     <a href="{{ base_url }}posts/{{ post.id }}"><strong>{{ post.title }}</strong></a>
-                    <div class="muted">#{{ post.id }}{% if post.created_at %} · {{ post.created_at }}{% endif %}</div>
+                    <div class="tv-muted">#{{ post.id }}{% if post.created_at %} · {{ post.created_at }}{% endif %}</div>
                 </li>
             {% endfor %}
         </ul>
     {% endif %}
 </div>
 {% endblock %}
+ 

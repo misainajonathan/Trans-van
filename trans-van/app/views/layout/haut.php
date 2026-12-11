@@ -1,5 +1,6 @@
 <?php
 // haut.php
+require_once __DIR__ . '/composants.php';
 // Pour une page sans menu (connexion, inscription, erreurs) : définir $layoutSimple = true avant l'include.
 $styleNonce   = $nonce ?? ($csp_nonce ?? '');
 $layoutSimple = $layoutSimple ?? false;
@@ -42,6 +43,7 @@ if ($tvUser !== null) {
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Trans-van</title>
     <link rel="stylesheet" href="/assets/css/transvan.css"<?= $styleNonce !== '' ? ' nonce="' . htmlspecialchars((string) $styleNonce, ENT_QUOTES, 'UTF-8') . '"' : '' ?>>
+    <script src="/assets/js/transvan.js" defer<?= $styleNonce !== '' ? ' nonce="' . htmlspecialchars((string) $styleNonce, ENT_QUOTES, 'UTF-8') . '"' : '' ?>></script>
 </head>
 <body>
 <?php if ($layoutSimple) { ?>
@@ -67,6 +69,6 @@ if ($tvUser !== null) {
         <?php } ?>
     </aside>
     <div class="tv-content">
-<main>
+<main class="tv-container">
 <?php } ?>
  

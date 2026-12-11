@@ -9,8 +9,6 @@ include __DIR__ . '/../layout/haut.php';
 $erreurs = $erreurs ?? [];
 $nom     = $nom ?? '';
 $email   = $email ?? '';
-$scriptNonce = $nonce ?? ($csp_nonce ?? '');
-$nonceAttr   = $scriptNonce !== '' ? ' nonce="' . htmlspecialchars((string) $scriptNonce, ENT_QUOTES, 'UTF-8') . '"' : '';
  
 $e = static fn (mixed $v): string => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
  
@@ -39,7 +37,7 @@ $erreur   = static fn (string $c): string => isset($parChamp[$c])
         </div>
     <?php } ?>
  
-    <form class="tv-form" id="form-inscription" method="post" action="/inscription">
+    <form class="tv-form" data-loading method="post" action="/inscription">
         <div class="tv-form-row">
             <label for="inscription-nom">Nom *</label>
             <input id="inscription-nom" type="text" name="nom" autocomplete="name" autofocus required value="<?= $e($nom) ?>"<?= $invalide('nom') ?>>
@@ -63,12 +61,6 @@ $erreur   = static fn (string $c): string => isset($parChamp[$c])
     <p class="tv-card-footer">Déjà inscrit ? <a href="/connexion">Se connecter</a></p>
 </div>
  
-<script<?= $nonceAttr ?>>
-document.getElementById('form-inscription').addEventListener('submit', function (event) {
-    var btn = event.currentTarget.querySelector('button[type="submit"]');
-    setTimeout(function () { btn.disabled = true; }, 0);
-});
-</script>
  
 <?php include __DIR__ . '/../layout/bas.php'; ?>
  

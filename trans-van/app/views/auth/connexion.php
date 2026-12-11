@@ -7,8 +7,6 @@ include __DIR__ . '/../layout/haut.php';
  
 $erreur = $erreur ?? '';
 $email  = $email ?? '';
-$scriptNonce = $nonce ?? ($csp_nonce ?? '');
-$nonceAttr   = $scriptNonce !== '' ? ' nonce="' . htmlspecialchars((string) $scriptNonce, ENT_QUOTES, 'UTF-8') . '"' : '';
 ?>
 <div class="tv-card">
     <h1>Connexion</h1>
@@ -17,7 +15,7 @@ $nonceAttr   = $scriptNonce !== '' ? ' nonce="' . htmlspecialchars((string) $scr
         <div class="tv-alert tv-alert-error" role="alert">Erreur : <?= htmlspecialchars($erreur, ENT_QUOTES, 'UTF-8') ?></div>
     <?php } ?>
  
-    <form class="tv-form" id="form-connexion" method="post" action="/connexion">
+    <form class="tv-form" data-loading method="post" action="/connexion">
         <div class="tv-form-row">
             <label for="connexion-email">Adresse e-mail</label>
             <input id="connexion-email" type="email" name="email" autocomplete="email" autofocus required
@@ -33,12 +31,6 @@ $nonceAttr   = $scriptNonce !== '' ? ' nonce="' . htmlspecialchars((string) $scr
     <p class="tv-card-footer">Pas de compte ? <a href="/inscription">S’inscrire</a></p>
 </div>
  
-<script<?= $nonceAttr ?>>
-document.getElementById('form-connexion').addEventListener('submit', function (event) {
-    var btn = event.currentTarget.querySelector('button[type="submit"]');
-    setTimeout(function () { btn.disabled = true; }, 0);
-});
-</script>
  
 <?php include __DIR__ . '/../layout/bas.php'; ?>
  
