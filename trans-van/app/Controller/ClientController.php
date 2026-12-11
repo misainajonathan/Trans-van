@@ -231,7 +231,7 @@ class ClientController
                 [$d['prenom'], $d['nom'], $d['telephone'], $d['email'], $d['adresse']]
             );
         }
-
+        $_SESSION['flash'] = ['succes', $id ? 'Client modifié.' : 'Client créé.'];
         $this->app->redirect('/clients');
     }
 

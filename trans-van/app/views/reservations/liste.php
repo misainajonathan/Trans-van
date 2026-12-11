@@ -7,7 +7,7 @@ include __DIR__ . '/../layout/haut.php';
 <a href="/reservations/nouveau">+ Nouvelle réservation</a>
 
 <?php if (empty($reservations)) { ?>
-    <p>Aucune réservation.</p>
+    <p>Aucune réservation pour l'instant. <a href="/reservations/nouveau">Créez une réservation</a> en choisissant un client.</p>
 <?php } else { ?>
     <table>
         <?php foreach ($reservations as $r) { ?>

@@ -40,6 +40,43 @@ class ReservationViewsTest extends TestCase
         self::assertStringContainsString('<nav><a href="/">Accueil</a> &gt; <a href="/reservations">Réservations</a> &gt; Nouvelle</nav>', $html);
     }
 
+    public function testEmptyReservationListSuggestsCreatingAReservation(): void
+    {
+        $html = $this->renderView('reservations/liste', [
+            'reservations' => [],
+        ]);
+
+        self::assertStringContainsString(
+            '<p>Aucune réservation pour l\'instant. <a href="/reservations/nouveau">Créez une réservation</a> en choisissant un client.</p>',
+            $html
+        );
+    }
+
+    public function testEmptyEditableReservationExplainsHowToAddALine(): void
+    {
+        $html = $this->renderView('reservations/detail', [
+            'r' => [
+                'id' => 42,
+                'prenom' => 'Tiana',
+                'nom' => 'Rakoto',
+                'statut' => 'brouillon',
+                'total' => 0,
+            ],
+            'lignes' => [],
+            'trajets' => [
+                ['id' => 1, 'origine' => 'A', 'destination' => 'B', 'depart_le' => '2026-12-11', 'prix' => 100],
+            ],
+            'editable' => true,
+            'gestionnaire' => false,
+            'peutModifier' => true,
+        ]);
+
+        self::assertStringContainsString(
+            'Cette réservation est vide. Choisissez un trajet et une quantité ci-dessous, puis cliquez sur « Ajouter ».',
+            $html
+        );
+    }
+
     /**
      * @param array<string, mixed> $data
      */
@@ -53,6 +90,7 @@ class ReservationViewsTest extends TestCase
             $ds = DIRECTORY_SEPARATOR;
             $nonce = 'test-nonce';
             $app = new Engine();
+            $app->set('csp_nonce', $nonce);
             $config = new Config([
                 'app' => [
                     'debug' => false,

@@ -39,17 +39,24 @@ class ReservationController
     {
         $clientId = $this->postInt('client_id');
         $user = $this->currentUser();
-        if ($clientId < 1 || $user === null) {
+        if ($user === null) {
             $this->app->halt(400, 'Client ou utilisateur invalide.');
+            return;
+        }
+        if ($clientId < 1) {
+            $_SESSION['flash'] = ['erreur', 'Choisissez un client.'];
+            $this->app->redirect('/reservations/nouveau');
             return;
         }
 
         $id = $this->modele->creer($clientId, $user['id']);
         if ($id === false) {
-            $this->app->halt(400, 'Client introuvable.');
+            $_SESSION['flash'] = ['erreur', 'Choisissez un client.'];
+            $this->app->redirect('/reservations/nouveau');
             return;
         }
 
+        $_SESSION['flash'] = ['succes', 'Réservation créée.'];
         $this->app->redirect('/reservations/' . $id);
     }
 
@@ -93,13 +100,18 @@ class ReservationController
 
         $quantite = $this->postInt('quantite');
         $trajetId = $this->postInt('trajet_id');
-        if ($quantite < 1 || $trajetId < 1
-            || !$this->modele->ajouterLigne($id, $trajetId, $quantite)
-        ) {
-            $this->app->halt(400, 'Quantité invalide ou trajet fermé/introuvable.');
+        if ($quantite < 1 || $trajetId < 1) {
+            $_SESSION['flash'] = ['erreur', 'Quantité invalide.'];
+            $this->app->redirect('/reservations/' . $id);
+            return;
+        }
+        if (!$this->modele->ajouterLigne($id, $trajetId, $quantite)) {
+            $_SESSION['flash'] = ['erreur', 'Trajet fermé ou introuvable.'];
+            $this->app->redirect('/reservations/' . $id);
             return;
         }
 
+        $_SESSION['flash'] = ['succes', 'Ligne ajoutée.'];
         $this->app->redirect('/reservations/' . $id);
     }
 
@@ -123,6 +135,7 @@ class ReservationController
             return;
         }
 
+        $_SESSION['flash'] = ['succes', 'Ligne retirée.'];
         $this->app->redirect('/reservations/' . $id);
     }
 
@@ -154,6 +167,7 @@ class ReservationController
         }
 
         $this->modele->changerStatut($id, $nouveau);
+        $_SESSION['flash'] = ['succes', 'Statut mis à jour.'];
         $this->app->redirect('/reservations/' . $id);
     }
 

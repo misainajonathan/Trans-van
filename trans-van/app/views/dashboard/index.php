@@ -25,7 +25,7 @@ include __DIR__ . '/../layout/haut.php';
 </ul>
 
 <?php if (empty($jours)) { ?>
-    <p>Aucune réservation validée sur cette période.</p>
+    <p>Aucune réservation validée sur cette période. Changez les dates ci-dessus ou validez une réservation.</p>
 <?php } else { ?>
     <canvas id="graphique"></canvas>
     <script nonce="<?= htmlspecialchars($nonce, ENT_QUOTES, 'UTF-8') ?>" src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1"></script>

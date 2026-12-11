@@ -74,6 +74,37 @@ class ClientViewsTest extends TestCase
         $this->assertStringNotContainsString('href="/connexion">Connexion</a>', $html);
     }
 
+    public function testFlashMessageIsEscapedAndConsumedAfterOneRender(): void
+    {
+        $sessionAfterRender = null;
+        $html = $this->renderView('auth/connexion', [
+            'erreur' => '',
+            'email' => '',
+        ], [
+            'flash' => ['succes', '<script>Créé</script>'],
+        ], $sessionAfterRender);
+
+        $this->assertStringContainsString('✔ &lt;script&gt;Créé&lt;/script&gt;', $html);
+        $this->assertStringNotContainsString('<script>Créé</script>', $html);
+        $this->assertIsArray($sessionAfterRender);
+        $this->assertArrayNotHasKey('flash', $sessionAfterRender);
+    }
+
+    public function testSharedSubmitHandlerUsesCspNonceAndProtectsNamedButtons(): void
+    {
+        $html = $this->renderView('auth/connexion', [
+            'erreur' => '',
+            'email' => '',
+        ], []);
+
+        $this->assertStringContainsString('<script nonce="test-nonce">', $html);
+        $this->assertStringContainsString('if (e.defaultPrevented) return;', $html);
+        $this->assertStringContainsString("e.target.querySelector('button[type=submit]')", $html);
+        $this->assertStringContainsString('if (b && !b.name)', $html);
+        $this->assertStringContainsString("b.disabled = true; b.textContent = 'Envoi…';", $html);
+        $this->assertStringNotContainsString('onsubmit="setTimeout', $html);
+    }
+
     public function testPhpClientViewIsRenderedAndEscapesDatabaseValues(): void
     {
         $html = $this->renderView('clients/detail', [
@@ -106,6 +137,20 @@ class ClientViewsTest extends TestCase
         $this->assertStringContainsString('<nav><a href="/">Accueil</a> &gt; <a href="/clients">Clients</a> &gt; Modifier</nav>', $html);
     }
 
+    public function testEmptyClientListSuggestsAddingTheFirstClient(): void
+    {
+        $html = $this->renderView('clients/liste', [
+            'clients' => [],
+            'page' => 1,
+            'nbPages' => 1,
+        ], []);
+
+        $this->assertStringContainsString(
+            '<p>Aucun client pour l\'instant. <a href="/clients/nouveau">Ajoutez votre premier client</a> pour commencer.</p>',
+            $html
+        );
+    }
+
     public function testClientFormShowsEscapedErrorsBesideTheirFieldsAndPreservesInput(): void
     {
         $html = $this->renderView('clients/formulaire', [
@@ -134,8 +179,14 @@ class ClientViewsTest extends TestCase
     /**
      * @param array<string, mixed> $data
      * @param array<string, mixed> $session
+     * @param array<string, mixed>|null $sessionAfterRender
      */
-    private function renderView(string $view, array $data, array $session): string
+    private function renderView(
+        string $view,
+        array $data,
+        array $session,
+        ?array &$sessionAfterRender = null
+    ): string
     {
         $previousSession = $_SESSION ?? null;
         $_SESSION = $session;
@@ -145,6 +196,7 @@ class ClientViewsTest extends TestCase
             $ds = DIRECTORY_SEPARATOR;
             $nonce = 'test-nonce';
             $app = new Engine();
+            $app->set('csp_nonce', $nonce);
             $config = new Config([
                 'app' => [
                     'debug' => false,
@@ -161,6 +213,7 @@ class ClientViewsTest extends TestCase
 
             return $app->response()->getBody();
         } finally {
+            $sessionAfterRender = $_SESSION;
             if ($previousSession === null) {
                 unset($_SESSION);
             } else {

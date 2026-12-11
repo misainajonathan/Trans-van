@@ -15,7 +15,7 @@ include __DIR__ . '/../layout/haut.php';
 <p>Statut : <?= htmlspecialchars((string) $r['statut'], ENT_QUOTES, 'UTF-8') ?></p>
 
 <?php if (empty($lignes)) { ?>
-    <p>Aucune ligne.</p>
+    <p>Cette réservation est vide.<?= $editable ? ' Choisissez un trajet et une quantité ci-dessous, puis cliquez sur « Ajouter ».' : '' ?></p>
 <?php } else { ?>
     <table>
         <?php foreach ($lignes as $l) { ?>

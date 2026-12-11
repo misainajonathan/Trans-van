@@ -91,6 +91,10 @@ $app->map('render', function (string $template, array $data = []) use ($app, $tw
         && $phpView !== false
         && strpos($phpView, $viewsRoot . DIRECTORY_SEPARATOR) === 0
     ) {
+        if (!array_key_exists('nonce', $data)) {
+            $data['nonce'] = (string) ($app->get('csp_nonce') ?? '');
+        }
+
         ob_start();
         try {
             extract($data, EXTR_SKIP);
