@@ -6,10 +6,14 @@
  * @var \flight\net\Router $router
  */
 
+use App\Controller\AuthController;
+use App\Controller\ClientController;
 use App\Controller\HomeController;
 use App\Controller\PostController;
 use App\Controller\AuthController;
 use App\Controller\DashboardController;
+use App\Controller\ProfileController;
+use App\Controller\TripController;
 use App\Middleware\AuthOriginMiddleware;
 use App\Middleware\RoleMiddleware;
 use App\Middleware\SecurityHeadersMiddleware;
@@ -44,6 +48,19 @@ return static function (Router $router, Engine $app, Config $config): void {
 
             $router->get('/posts', [PostController::class, 'index']);
             $router->get('/posts/@id:[0-9]+', [PostController::class, 'show']);
+
+            $router->group('', function (Router $router) {
+                $router->get('/profil', [ProfileController::class, 'index']);
+                $router->post('/profil', [ProfileController::class, 'updateProfile'])
+                    ->addMiddleware(AuthOriginMiddleware::class);
+                $router->post('/profil/mot-de-passe', [ProfileController::class, 'updatePassword'])
+                    ->addMiddleware(AuthOriginMiddleware::class);
+            }, [
+                static function (array $params = []) use ($app): void {
+                    (new RoleMiddleware($app, ['utilisateur', 'gestionnaire', 'administrateur']))
+                        ->before($params);
+                },
+            ]);
 
             $router->group('', function (Router $router) {
                 $router->get('/clients', [ClientController::class, 'liste']);
@@ -82,6 +99,14 @@ return static function (Router $router, Engine $app, Config $config): void {
 
             $router->group('', function (Router $router) {
                 $router->get('/dashboard', [DashboardController::class, 'index']);
+                $router->get('/trips/nouveau', [TripController::class, 'createForm']);
+                $router->post('/trips/nouveau', [TripController::class, 'create'])
+                    ->addMiddleware(AuthOriginMiddleware::class);
+                $router->get('/trips/@id:[0-9]+/modifier', [TripController::class, 'editForm']);
+                $router->post('/trips/@id:[0-9]+/modifier', [TripController::class, 'update'])
+                    ->addMiddleware(AuthOriginMiddleware::class);
+                $router->post('/trips/@id:[0-9]+/supprimer', [TripController::class, 'delete'])
+                    ->addMiddleware(AuthOriginMiddleware::class);
             }, [
                 static function (array $params = []) use ($app): void {
                     (new RoleMiddleware($app, ['gestionnaire', 'administrateur']))
@@ -95,6 +120,18 @@ return static function (Router $router, Engine $app, Config $config): void {
             }, [
                 static function (array $params = []) use ($app): void {
                     (new RoleMiddleware($app, ['gestionnaire', 'administrateur']))
+                        ->before($params);
+                },
+            ]);
+
+            $router->group('', function (Router $router) {
+                $router->post('/clients/@id:[0-9]+/supprimer-definitivement', [ClientController::class, 'supprimerDefinitivement'])
+                    ->addMiddleware(AuthOriginMiddleware::class);
+                $router->post('/trips/@id:[0-9]+/supprimer-definitivement', [TripController::class, 'forceDelete'])
+                    ->addMiddleware(AuthOriginMiddleware::class);
+            }, [
+                static function (array $params = []) use ($app): void {
+                    (new RoleMiddleware($app, ['administrateur']))
                         ->before($params);
                 },
             ]);
