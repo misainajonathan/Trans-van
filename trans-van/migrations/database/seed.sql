@@ -67,18 +67,18 @@ INSERT INTO trajets (id, categorie_id, origine, destination, depart_le, prix, ca
 
 -- 5. Réservations
 INSERT INTO reservations (id, client_id, utilisateur_id, statut, cree_le) VALUES
-(1, 1, 3, 'confirmee', '2026-12-05 09:15:00'),
-(2, 2, 3, 'confirmee', '2026-12-05 10:40:00'),
-(3, 3, 4, 'en_attente', '2026-12-06 13:00:00'),
-(4, 4, 4, 'confirmee', '2026-12-06 15:20:00'),
+(1, 1, 3, 'validee', '2026-12-05 09:15:00'),
+(2, 2, 3, 'validee', '2026-12-05 10:40:00'),
+(3, 3, 4, 'brouillon', '2026-12-06 13:00:00'),
+(4, 4, 4, 'validee', '2026-12-06 15:20:00'),
 (5, 5, 3, 'annulee', '2026-12-07 08:50:00'),
-(6, 7, 3, 'confirmee', '2026-12-06 09:30:00'),
-(7, 8, 4, 'confirmee', '2026-12-06 11:00:00'),
-(8, 9, 3, 'en_attente', '2026-12-07 10:15:00'),
-(9, 10, 4, 'confirmee', '2026-12-07 14:30:00'),
-(10, 11, 3, 'confirmee', '2026-12-07 16:00:00'),
+(6, 7, 3, 'validee', '2026-12-06 09:30:00'),
+(7, 8, 4, 'validee', '2026-12-06 11:00:00'),
+(8, 9, 3, 'brouillon', '2026-12-07 10:15:00'),
+(9, 10, 4, 'validee', '2026-12-07 14:30:00'),
+(10, 11, 3, 'validee', '2026-12-07 16:00:00'),
 (11, 12, 4, 'annulee', '2026-12-07 17:20:00'),
-(12, 13, 3, 'confirmee', '2026-12-08 08:10:00');
+(12, 13, 3, 'validee', '2026-12-08 08:10:00');
 
 -- 6. Lignes de réservation (prix_unitaire figé au moment de la réservation)
 INSERT INTO lignes_reservation (id, reservation_id, trajet_id, quantite, prix_unitaire) VALUES

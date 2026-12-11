@@ -32,7 +32,7 @@ Docs: https://docs.flightphp.com/awesome-plugins/active-record
 
 ## Project exception
 
-`UtilisateurModel` uses a small PDO SQLite repository for the authentication schema and demo database. Keep it parameterized and do not expand this exception to other models.
+`UtilisateurModel` and `ReservationModel` use PDO SQLite repositories for the authentication/reservation schema and demo database. Keep SQL parameterized and do not expand this exception to other models.
 
 ## Do not
 

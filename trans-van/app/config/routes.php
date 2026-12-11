@@ -10,6 +10,8 @@ use App\Controller\AuthController;
 use App\Controller\ClientController;
 use App\Controller\HomeController;
 use App\Controller\PostController;
+use App\Controller\AuthController;
+use App\Controller\DashboardController;
 use App\Controller\ProfileController;
 use App\Controller\TripController;
 use App\Middleware\AuthOriginMiddleware;
@@ -19,6 +21,9 @@ use App\Utils\Config;
 use App\Utils\DatabaseFactory;
 use flight\Engine;
 use flight\net\Router;
+use App\Controller\ClientController;
+use App\Controller\ReservationController;
+use App\Controller\TripController;
 
 return static function (Router $router, Engine $app, Config $config): void {
     $router->group('', function (Router $router) use ($config, $app) {
@@ -37,6 +42,9 @@ return static function (Router $router, Engine $app, Config $config): void {
                 ->addMiddleware(AuthOriginMiddleware::class);
             $router->post('/deconnexion', [AuthController::class, 'deconnexion'])
                 ->addMiddleware(AuthOriginMiddleware::class);
+
+            $router->get('/trips', [TripController::class, 'index']);
+            $router->get('/trips/@id:[0-9]+', [TripController::class, 'show']);
 
             $router->get('/posts', [PostController::class, 'index']);
             $router->get('/posts/@id:[0-9]+', [PostController::class, 'show']);
@@ -71,8 +79,17 @@ return static function (Router $router, Engine $app, Config $config): void {
             ]);
 
             $router->group('', function (Router $router) {
-                $router->get('/trips', [TripController::class, 'index']);
-                $router->get('/trips/@id:[0-9]+', [TripController::class, 'show']);
+                $router->get('/reservations', [ReservationController::class, 'liste']);
+                $router->get('/reservations/nouveau', [ReservationController::class, 'formulaire']);
+                $router->post('/reservations', [ReservationController::class, 'creer'])
+                    ->addMiddleware(AuthOriginMiddleware::class);
+                $router->get('/reservations/@id:[0-9]+', [ReservationController::class, 'detail']);
+                $router->post('/reservations/@id:[0-9]+/lignes', [ReservationController::class, 'ajouterLigne'])
+                    ->addMiddleware(AuthOriginMiddleware::class);
+                $router->post('/reservations/@id:[0-9]+/lignes/@ligne:[0-9]+/supprimer', [ReservationController::class, 'supprimerLigne'])
+                    ->addMiddleware(AuthOriginMiddleware::class);
+                $router->post('/reservations/@id:[0-9]+/statut', [ReservationController::class, 'statut'])
+                    ->addMiddleware(AuthOriginMiddleware::class);
             }, [
                 static function (array $params = []) use ($app): void {
                     (new RoleMiddleware($app, ['utilisateur', 'gestionnaire', 'administrateur']))
@@ -81,6 +98,7 @@ return static function (Router $router, Engine $app, Config $config): void {
             ]);
 
             $router->group('', function (Router $router) {
+                $router->get('/dashboard', [DashboardController::class, 'index']);
                 $router->get('/trips/nouveau', [TripController::class, 'createForm']);
                 $router->post('/trips/nouveau', [TripController::class, 'create'])
                     ->addMiddleware(AuthOriginMiddleware::class);
