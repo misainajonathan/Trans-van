@@ -71,7 +71,10 @@ class DashboardViewsTest extends TestCase
             'totaux' => [],
             'nonce' => 'nonce-test',
         ]);
-        self::assertStringContainsString('Aucune réservation validée sur cette période.', $emptyHtml);
+        self::assertStringContainsString(
+            'Aucune réservation validée sur cette période. Changez les dates ci-dessus ou validez une réservation.',
+            $emptyHtml
+        );
         self::assertStringNotContainsString('chart.js', $emptyHtml);
     }
 

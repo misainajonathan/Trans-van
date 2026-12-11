@@ -106,6 +106,20 @@ class ClientViewsTest extends TestCase
         $this->assertStringContainsString('<nav><a href="/">Accueil</a> &gt; <a href="/clients">Clients</a> &gt; Modifier</nav>', $html);
     }
 
+    public function testEmptyClientListSuggestsAddingTheFirstClient(): void
+    {
+        $html = $this->renderView('clients/liste', [
+            'clients' => [],
+            'page' => 1,
+            'nbPages' => 1,
+        ], []);
+
+        $this->assertStringContainsString(
+            '<p>Aucun client pour l\'instant. <a href="/clients/nouveau">Ajoutez votre premier client</a> pour commencer.</p>',
+            $html
+        );
+    }
+
     public function testClientFormShowsEscapedErrorsBesideTheirFieldsAndPreservesInput(): void
     {
         $html = $this->renderView('clients/formulaire', [

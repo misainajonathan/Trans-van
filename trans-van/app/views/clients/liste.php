@@ -9,7 +9,7 @@ include __DIR__ . '/../layout/haut.php';
 <a href="/clients/nouveau">+ Nouveau client</a>
 
 <?php if (empty($clients)) { ?>
-    <p>Aucun client.</p>
+    <p>Aucun client pour l'instant. <a href="/clients/nouveau">Ajoutez votre premier client</a> pour commencer.</p>
 <?php } else { ?>
     <table>
         <?php foreach ($clients as $c) { ?>
