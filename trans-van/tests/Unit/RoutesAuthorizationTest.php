@@ -29,7 +29,7 @@ class RoutesAuthorizationTest extends TestCase
             }
         ));
 
-        $this->assertCount(7, $clientRoutes);
+        $this->assertCount(8, $clientRoutes);
         foreach ($clientRoutes as $route) {
             $this->assertContains(SecurityHeadersMiddleware::class, $route->middleware);
             $this->assertCount(1, array_filter(
@@ -95,6 +95,40 @@ class RoutesAuthorizationTest extends TestCase
                 return $middleware instanceof \Closure;
             }
         ));
+    }
+
+    public function testTripWriteRoutesRequireManagerRoleAndCheckOriginOnPosts(): void
+    {
+        $app = new Engine();
+        $router = $app->router();
+        $config = new Config(['database' => ['driver' => 'sqlite']]);
+        $registerRoutes = require dirname(__DIR__, 2) . '/app/config/routes.php';
+        $registerRoutes($router, $app, $config);
+
+        $writeRoutes = array_values(array_filter(
+            $router->getRoutes(),
+            static function (Route $route): bool {
+                return in_array($route->pattern, [
+                    '/trips/nouveau',
+                    '/trips/@id:[0-9]+/modifier',
+                ], true);
+            }
+        ));
+
+        $this->assertCount(4, $writeRoutes);
+        foreach ($writeRoutes as $route) {
+            $this->assertContains(SecurityHeadersMiddleware::class, $route->middleware);
+            $this->assertCount(1, array_filter(
+                $route->middleware,
+                static function ($middleware): bool {
+                    return $middleware instanceof \Closure;
+                }
+            ));
+
+            if (in_array('POST', $route->methods, true)) {
+                $this->assertContains(AuthOriginMiddleware::class, $route->middleware);
+            }
+        }
     }
 
     public function testReservationRoutesAreRoleProtectedAndPostRoutesCheckOrigin(): void

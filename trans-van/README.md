@@ -154,3 +154,15 @@ Les contrôleurs sont dans `app/Controller/`, les modèles dans `app/Model/`, le
 ## Sécurité
 
 Ne pas versionner `.env`, les secrets, ni les bases contenant des données réelles. En production, désactiver le mode debug, utiliser HTTPS et conserver les vérifications d'autorisation côté serveur. Voir [SECURITY.md](SECURITY.md).
+
+## Suppression logique, suppression définitive et règles sur les données liées
+
+* **Suppression logique (`deleted_at`) :** la suppression normale renseigne `deleted_at = datetime('now')` (et `supprime_le` sur `clients` pour compatibilité) sans effacer physiquement la ligne. Les listes et recherches excluent les lignes dont `deleted_at IS NOT NULL`. Les données liées existantes restent conservées en base.
+* **Suppression définitive (`DELETE`) :** réservée au rôle `administrateur` (vérifiée par `RoleMiddleware` sur la route et par contrôle de rôle dans le contrôleur).
+* **Règles d'intégrité référentielle sur les données liées (`PRAGMA foreign_keys = ON`) :**
+  * `categories` → `trajets` (`ON DELETE RESTRICT`) : impossible de supprimer définitivement une catégorie référencée par un trajet.
+  * `clients` → `reservations` (`ON DELETE RESTRICT`) : impossible de supprimer définitivement un client lié à une réservation.
+  * `utilisateurs` → `reservations` (`ON DELETE RESTRICT`) : impossible de supprimer définitivement un utilisateur ayant enregistré des réservations.
+  * `trajets` → `lignes_reservation` (`ON DELETE RESTRICT`) : impossible de supprimer définitivement un trajet présent dans une ligne de réservation.
+  * `reservations` → `lignes_reservation` (`ON DELETE CASCADE`) : la suppression définitive d'une réservation supprime automatiquement ses lignes de réservation associées.
+  * `utilisateurs` → `journal_actions` (`ON DELETE SET NULL`) : l'entrée du journal est conservée avec `utilisateur_id` remis à `NULL` si le compte utilisateur est supprimé définitivement.

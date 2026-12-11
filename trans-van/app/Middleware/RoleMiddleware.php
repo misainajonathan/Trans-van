@@ -38,6 +38,9 @@ class RoleMiddleware
         $role = $user['role'] ?? null;
         if (!is_string($role) || !in_array($role, $this->roles, true)) {
             $this->app->halt(403, 'Accès interdit.');
+            return;
         }
+
+        $this->app->set('auth.user', $user);
     }
 }

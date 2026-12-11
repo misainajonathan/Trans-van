@@ -21,6 +21,7 @@ include __DIR__ . '/../layout/haut.php';
         <input name="telephone" placeholder="Téléphone" value="<?= htmlspecialchars((string) ($client['telephone'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
         <?php if (isset($erreurs['telephone'])) { ?><small style="color:red">✖ <?= htmlspecialchars($erreurs['telephone'], ENT_QUOTES, 'UTF-8') ?></small><?php } ?>
     </p>
+    <p><input name="adresse" placeholder="Adresse" value="<?= htmlspecialchars((string) ($client['adresse'] ?? ''), ENT_QUOTES, 'UTF-8') ?>"></p>
     <p>
         <input name="email" placeholder="E-mail" value="<?= htmlspecialchars((string) ($client['email'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
         <?php if (isset($erreurs['email'])) { ?><small style="color:red">✖ <?= htmlspecialchars($erreurs['email'], ENT_QUOTES, 'UTF-8') ?></small><?php } ?>
