@@ -21,7 +21,7 @@ DELETE FROM sqlite_sequence WHERE name IN (
 );
 
 -- 1. Utilisateurs (remplacer $2y$12$nYGWJoXfaAfmtVltPSzf2upNfhiaCJUboLkBesyYYBBmEPjcXbxoi par un hash généré avec password_hash() en PHP)
--- mot de passe : Password123
+-- mot de passe : Password123 et Password pour admin
 INSERT INTO utilisateurs (id, nom, email, mot_de_passe_hash, role, cree_le) VALUES
 (1, 'Jonathan Admin', 'admin@transvan.mg', '$2y$12$nYGWJoXfaAfmtVltPSzf2upNfhiaCJUboLkBesyYYBBmEPjcXbxoi', 'administrateur', '2026-12-01 08:00:00'),
 (2, 'Mandresy Gestionnaire', 'gestionnaire@transvan.mg', '$2y$12$nYGWJoXfaAfmtVltPSzf2upNfhiaCJUboLkBesyYYBBmEPjcXbxoi', 'gestionnaire', '2026-12-01 08:15:00'),
