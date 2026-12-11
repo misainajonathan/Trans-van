@@ -23,6 +23,37 @@ class ClientViewsTest extends TestCase
         $this->assertStringNotContainsString('href="/clients">Clients</a>', $html);
     }
 
+    public function testLoginFormDisablesItsSubmitButtonAfterSubmission(): void
+    {
+        $html = $this->renderView('auth/connexion', [
+            'erreur' => '',
+            'email' => '',
+        ], []);
+
+        $this->assertStringContainsString("onsubmit=\"setTimeout(() => this.querySelector('button').disabled = true, 0)\"", $html);
+    }
+
+    public function testSignupFormDisablesItsSubmitButtonAfterSubmission(): void
+    {
+        $html = $this->renderView('auth/inscription', [
+            'erreurs' => [],
+            'nom' => '',
+            'email' => '',
+        ], []);
+
+        $this->assertStringContainsString("onsubmit=\"setTimeout(() => this.querySelector('button').disabled = true, 0)\"", $html);
+    }
+
+    public function testClientFormDisablesItsSubmitButtonAfterSubmission(): void
+    {
+        $html = $this->renderView('clients/formulaire', [
+            'client' => [],
+            'erreurs' => [],
+        ], []);
+
+        $this->assertStringContainsString("onsubmit=\"setTimeout(() => this.querySelector('button').disabled = true, 0)\"", $html);
+    }
+
     public function testAuthenticatedNavigationShowsClientAndLogoutLinks(): void
     {
         $html = $this->renderView('auth/connexion', [

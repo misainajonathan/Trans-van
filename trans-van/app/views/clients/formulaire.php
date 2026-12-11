@@ -10,7 +10,7 @@ include __DIR__ . '/../layout/haut.php';
     <p><?= htmlspecialchars($e, ENT_QUOTES, 'UTF-8') ?></p>
 <?php } ?>
 
-<form method="post">
+<form method="post" onsubmit="setTimeout(() => this.querySelector('button').disabled = true, 0)">
     <input name="prenom" placeholder="Prénom" value="<?= htmlspecialchars($client['prenom'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
     <input name="nom" placeholder="Nom" value="<?= htmlspecialchars($client['nom'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
     <input name="telephone" placeholder="Téléphone" value="<?= htmlspecialchars($client['telephone'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
