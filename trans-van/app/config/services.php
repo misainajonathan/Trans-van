@@ -38,11 +38,7 @@ if (!is_dir($logDir)) {
     mkdir($logDir, 0775, true);
 }
 
-if ($config->isDebug()) {
-    Debugger::enable(Debugger::Development);
-} else {
-    Debugger::enable(Debugger::Production);
-}
+Debugger::enable(Debugger::Production);
 Debugger::$logDirectory = $logDir;
 Debugger::$strictMode = true;
 
