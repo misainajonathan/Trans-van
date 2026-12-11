@@ -59,6 +59,21 @@ class ClientViewsTest extends TestCase
         $this->assertArrayNotHasKey('flash', $sessionAfterRender);
     }
 
+    public function testSharedSubmitHandlerUsesCspNonceAndProtectsNamedButtons(): void
+    {
+        $html = $this->renderView('auth/connexion', [
+            'erreur' => '',
+            'email' => '',
+        ], []);
+
+        $this->assertStringContainsString('<script nonce="test-nonce">', $html);
+        $this->assertStringContainsString('if (e.defaultPrevented) return;', $html);
+        $this->assertStringContainsString("e.target.querySelector('button[type=submit]')", $html);
+        $this->assertStringContainsString('if (b && !b.name)', $html);
+        $this->assertStringContainsString("b.disabled = true; b.textContent = 'Envoi…';", $html);
+        $this->assertStringNotContainsString('onsubmit="setTimeout', $html);
+    }
+
     public function testPhpClientViewIsRenderedAndEscapesDatabaseValues(): void
     {
         $html = $this->renderView('clients/detail', [
@@ -136,6 +151,7 @@ class ClientViewsTest extends TestCase
             $ds = DIRECTORY_SEPARATOR;
             $nonce = 'test-nonce';
             $app = new Engine();
+            $app->set('csp_nonce', $nonce);
             $config = new Config([
                 'app' => [
                     'debug' => false,
