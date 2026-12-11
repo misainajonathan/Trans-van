@@ -3,6 +3,8 @@
 include __DIR__ . '/../layout/haut.php';
 ?>
 
+<nav><a href="/">Accueil</a> &gt; <a href="/reservations">Réservations</a> &gt; Nouvelle</nav>
+
 <h1>Nouvelle réservation</h1>
 
 <form method="post" action="/reservations">

@@ -4,6 +4,8 @@
 include __DIR__ . '/../layout/haut.php';
 ?>
 
+<nav><a href="/">Accueil</a> &gt; <a href="/clients">Clients</a> &gt; <?= isset($client['id']) ? 'Modifier' : 'Nouveau' ?></nav>
+
 <h1><?= isset($client['id']) ? 'Modifier' : 'Nouveau' ?> client</h1>
 
 <form method="post">

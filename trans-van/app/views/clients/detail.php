@@ -3,6 +3,8 @@
 include __DIR__ . '/../layout/haut.php';
 ?>
 
+<nav><a href="/">Accueil</a> &gt; <a href="/clients">Clients</a> &gt; <?= htmlspecialchars((string) $client['prenom'] . ' ' . (string) $client['nom'], ENT_QUOTES, 'UTF-8') ?></nav>
+
 <h1><?= htmlspecialchars($client['prenom'], ENT_QUOTES, 'UTF-8') . ' ' . htmlspecialchars($client['nom'], ENT_QUOTES, 'UTF-8') ?></h1>
 <p>Téléphone : <?= htmlspecialchars($client['telephone'], ENT_QUOTES, 'UTF-8') ?></p>
 <p>E-mail : <?= htmlspecialchars($client['email'] ?? '-', ENT_QUOTES, 'UTF-8') ?></p>

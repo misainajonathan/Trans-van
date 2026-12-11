@@ -61,6 +61,18 @@ class ClientViewsTest extends TestCase
         $this->assertStringContainsString('&lt;b&gt;Client&lt;/b&gt;', $html);
         $this->assertStringContainsString('&lt;img src=x&gt;', $html);
         $this->assertStringNotContainsString('<script>alert(1)</script>', $html);
+        $this->assertStringContainsString('<nav><a href="/">Accueil</a> &gt; <a href="/clients">Clients</a> &gt; &lt;script&gt;alert(1)&lt;/script&gt; &lt;b&gt;Client&lt;/b&gt;</nav>', $html);
+        $this->assertStringContainsString('href="/clients">Clients</a>', $html);
+    }
+
+    public function testClientFormBreadcrumbLinksToListAndNamesCurrentPage(): void
+    {
+        $html = $this->renderView('clients/formulaire', [
+            'client' => ['id' => 7],
+            'erreurs' => [],
+        ], []);
+
+        $this->assertStringContainsString('<nav><a href="/">Accueil</a> &gt; <a href="/clients">Clients</a> &gt; Modifier</nav>', $html);
     }
 
     public function testClientFormShowsEscapedErrorsBesideTheirFieldsAndPreservesInput(): void

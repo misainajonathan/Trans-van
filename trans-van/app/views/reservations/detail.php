@@ -8,6 +8,8 @@
 include __DIR__ . '/../layout/haut.php';
 ?>
 
+<nav><a href="/">Accueil</a> &gt; <a href="/reservations">Réservations</a> &gt; N° <?= (int) $r['id'] ?></nav>
+
 <h1>Réservation N° <?= (int) $r['id'] ?></h1>
 <p>Client : <?= htmlspecialchars((string) $r['prenom'] . ' ' . (string) $r['nom'], ENT_QUOTES, 'UTF-8') ?></p>
 <p>Statut : <?= htmlspecialchars((string) $r['statut'], ENT_QUOTES, 'UTF-8') ?></p>
