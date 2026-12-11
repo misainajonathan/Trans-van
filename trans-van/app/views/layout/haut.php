@@ -26,5 +26,20 @@
             <a href="/inscription">Inscription</a>
         <?php } ?>
     </nav>
+    <?php
+    $flash = $_SESSION['flash'] ?? null;
+    unset($_SESSION['flash']);
+    if (is_array($flash)
+        && isset($flash[0], $flash[1])
+        && is_string($flash[0])
+        && is_string($flash[1])
+        && in_array($flash[0], ['succes', 'erreur'], true)
+    ) {
+        $flashSucces = $flash[0] === 'succes';
+    ?>
+        <p style="color:<?= $flashSucces ? 'green' : 'red' ?>">
+            <?= $flashSucces ? '✔' : '✖' ?> <?= htmlspecialchars($flash[1], ENT_QUOTES, 'UTF-8') ?>
+        </p>
+    <?php } ?>
 </header>
 <main>

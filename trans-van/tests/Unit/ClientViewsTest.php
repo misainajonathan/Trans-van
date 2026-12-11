@@ -43,6 +43,22 @@ class ClientViewsTest extends TestCase
         $this->assertStringNotContainsString('href="/connexion">Connexion</a>', $html);
     }
 
+    public function testFlashMessageIsEscapedAndConsumedAfterOneRender(): void
+    {
+        $sessionAfterRender = null;
+        $html = $this->renderView('auth/connexion', [
+            'erreur' => '',
+            'email' => '',
+        ], [
+            'flash' => ['succes', '<script>Créé</script>'],
+        ], $sessionAfterRender);
+
+        $this->assertStringContainsString('✔ &lt;script&gt;Créé&lt;/script&gt;', $html);
+        $this->assertStringNotContainsString('<script>Créé</script>', $html);
+        $this->assertIsArray($sessionAfterRender);
+        $this->assertArrayNotHasKey('flash', $sessionAfterRender);
+    }
+
     public function testPhpClientViewIsRenderedAndEscapesDatabaseValues(): void
     {
         $html = $this->renderView('clients/detail', [
@@ -103,8 +119,14 @@ class ClientViewsTest extends TestCase
     /**
      * @param array<string, mixed> $data
      * @param array<string, mixed> $session
+     * @param array<string, mixed>|null $sessionAfterRender
      */
-    private function renderView(string $view, array $data, array $session): string
+    private function renderView(
+        string $view,
+        array $data,
+        array $session,
+        ?array &$sessionAfterRender = null
+    ): string
     {
         $previousSession = $_SESSION ?? null;
         $_SESSION = $session;
@@ -130,6 +152,7 @@ class ClientViewsTest extends TestCase
 
             return $app->response()->getBody();
         } finally {
+            $sessionAfterRender = $_SESSION;
             if ($previousSession === null) {
                 unset($_SESSION);
             } else {

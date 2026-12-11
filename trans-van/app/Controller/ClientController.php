@@ -91,6 +91,7 @@ class ClientController
         } else {
             $this->modele->creer($d);
         }
+        $_SESSION['flash'] = ['succes', $id ? 'Client modifié.' : 'Client créé.'];
         $this->app->redirect('/clients');
     }
 
@@ -100,6 +101,7 @@ class ClientController
     public function supprimer($id): void
     {
         $this->modele->supprimer($id);
+        $_SESSION['flash'] = ['succes', 'Client supprimé.'];
         $this->app->redirect('/clients');
     }
 }
