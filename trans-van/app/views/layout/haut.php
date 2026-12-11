@@ -1,4 +1,4 @@
-<?php // haut.php ?>
+<?php if (!headers_sent()) { header('Cache-Control: no-store'); } // haut.php ?>
 <!DOCTYPE html>
 <html lang="fr">
 <head>
