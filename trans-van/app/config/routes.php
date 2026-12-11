@@ -10,10 +10,8 @@ use App\Controller\AuthController;
 use App\Controller\ClientController;
 use App\Controller\HomeController;
 use App\Controller\PostController;
-use App\Controller\AuthController;
 use App\Controller\DashboardController;
 use App\Controller\ProfileController;
-use App\Controller\TripController;
 use App\Middleware\AuthOriginMiddleware;
 use App\Middleware\RoleMiddleware;
 use App\Middleware\SecurityHeadersMiddleware;
@@ -21,7 +19,6 @@ use App\Utils\Config;
 use App\Utils\DatabaseFactory;
 use flight\Engine;
 use flight\net\Router;
-use App\Controller\ClientController;
 use App\Controller\ReservationController;
 use App\Controller\TripController;
 
