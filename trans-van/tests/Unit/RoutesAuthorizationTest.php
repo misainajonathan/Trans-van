@@ -134,4 +134,30 @@ class RoutesAuthorizationTest extends TestCase
             $routes
         ));
     }
+
+    public function testDashboardRouteIsProtectedByRoleMiddleware(): void
+    {
+        $app = new Engine();
+        $router = $app->router();
+        $config = new Config(['database' => ['driver' => 'sqlite']]);
+        $registerRoutes = require dirname(__DIR__, 2) . '/app/config/routes.php';
+        $registerRoutes($router, $app, $config);
+
+        $routes = array_values(array_filter(
+            $router->getRoutes(),
+            static function (Route $route): bool {
+                return $route->pattern === '/dashboard';
+            }
+        ));
+
+        self::assertCount(1, $routes);
+        self::assertContains('GET', $routes[0]->methods);
+        self::assertContains(SecurityHeadersMiddleware::class, $routes[0]->middleware);
+        self::assertCount(1, array_filter(
+            $routes[0]->middleware,
+            static function ($middleware): bool {
+                return $middleware instanceof \Closure;
+            }
+        ));
+    }
 }

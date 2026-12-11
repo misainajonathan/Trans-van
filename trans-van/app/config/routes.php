@@ -9,6 +9,7 @@
 use App\Controller\HomeController;
 use App\Controller\PostController;
 use App\Controller\AuthController;
+use App\Controller\DashboardController;
 use App\Middleware\AuthOriginMiddleware;
 use App\Middleware\RoleMiddleware;
 use App\Middleware\SecurityHeadersMiddleware;
@@ -75,6 +76,15 @@ return static function (Router $router, Engine $app, Config $config): void {
             }, [
                 static function (array $params = []) use ($app): void {
                     (new RoleMiddleware($app, ['utilisateur', 'gestionnaire', 'administrateur']))
+                        ->before($params);
+                },
+            ]);
+
+            $router->group('', function (Router $router) {
+                $router->get('/dashboard', [DashboardController::class, 'index']);
+            }, [
+                static function (array $params = []) use ($app): void {
+                    (new RoleMiddleware($app, ['gestionnaire', 'administrateur']))
                         ->before($params);
                 },
             ]);

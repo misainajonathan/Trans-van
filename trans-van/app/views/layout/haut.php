@@ -14,6 +14,9 @@
             <a href="/clients">Clients</a>
             <a href="/trips">Trajets</a>
             <a href="/reservations">Réservations</a>
+            <?php if (in_array($_SESSION['utilisateur']['role'] ?? null, ['gestionnaire', 'administrateur'], true)) { ?>
+                <a href="/dashboard">Tableau de bord</a>
+            <?php } ?>
             <span><?= htmlspecialchars((string) ($_SESSION['utilisateur']['nom'] ?? ''), ENT_QUOTES, 'UTF-8') ?></span>
             <form method="post" action="/deconnexion">
                 <button type="submit">Déconnexion</button>
