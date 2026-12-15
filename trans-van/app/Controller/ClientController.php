@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Utils\AuditLogger;
 use DateTimeImmutable;
 use flight\database\SimplePdo;
 use flight\Engine;
@@ -19,10 +20,14 @@ class ClientController
     /** @var SimplePdo */
     private $db;
 
-    public function __construct(Engine $app, SimplePdo $db)
+    /** @var AuditLogger */
+    private $audit;
+
+    public function __construct(Engine $app, SimplePdo $db, AuditLogger $audit)
     {
         $this->app = $app;
         $this->db = $db;
+        $this->audit = $audit;
     }
 
     public function liste(): void
@@ -256,10 +261,14 @@ class ClientController
      */
     public function supprimer($id): void
     {
-        $this->db->runQuery(
+        $libelle = $this->libelleClient($id);
+        $statement = $this->db->runQuery(
             "UPDATE clients SET deleted_at = datetime('now'), supprime_le = COALESCE(supprime_le, datetime('now')) WHERE id = ? AND deleted_at IS NULL",
             [(int) $id]
         );
+        if ($statement->rowCount() > 0) {
+            $this->audit->record('client.supprime', (int) $id, 'client', ['client' => $libelle]);
+        }
         $this->app->redirect('/clients');
     }
 
@@ -273,7 +282,11 @@ class ClientController
             return;
         }
 
-        $this->db->runQuery('DELETE FROM clients WHERE id = ?', [(int) $id]);
+        $libelle = $this->libelleClient($id);
+        $statement = $this->db->runQuery('DELETE FROM clients WHERE id = ?', [(int) $id]);
+        if ($statement->rowCount() > 0) {
+            $this->audit->record('client.supprime_definitivement', (int) $id, 'client', ['client' => $libelle]);
+        }
         $this->app->redirect('/clients');
     }
 
@@ -289,6 +302,19 @@ class ClientController
         );
 
         return $statement->fetch(PDO::FETCH_ASSOC);
+    }
+
+    /**
+     * Nom du client pour le journal (conservé même si la ligne est ensuite supprimée).
+     *
+     * @param string|int $id
+     */
+    private function libelleClient($id): ?string
+    {
+        $row = $this->db->runQuery('SELECT prenom, nom FROM clients WHERE id = ?', [(int) $id])
+            ->fetch(PDO::FETCH_ASSOC);
+
+        return is_array($row) ? trim((string) $row['prenom'] . ' ' . (string) $row['nom']) : null;
     }
 
     private function cspNonce(): string

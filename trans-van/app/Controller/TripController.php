@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Utils\AuditLogger;
 use DateTimeImmutable;
 use flight\database\SimplePdo;
 use flight\Engine;
@@ -17,10 +18,14 @@ class TripController
     /** @var SimplePdo */
     private $db;
 
-    public function __construct(Engine $app, SimplePdo $db)
+    /** @var AuditLogger */
+    private $audit;
+
+    public function __construct(Engine $app, SimplePdo $db, AuditLogger $audit)
     {
         $this->app = $app;
         $this->db = $db;
+        $this->audit = $audit;
     }
 
     public function index(): void
@@ -265,10 +270,14 @@ class TripController
      */
     public function delete($id): void
     {
-        $this->db->runQuery(
+        $libelle = $this->libelleTrip($id);
+        $statement = $this->db->runQuery(
             "UPDATE trajets SET deleted_at = datetime('now') WHERE id = ? AND deleted_at IS NULL",
             [(int) $id]
         );
+        if ($statement->rowCount() > 0) {
+            $this->audit->record('trajet.supprime', (int) $id, 'trajet', ['trajet' => $libelle]);
+        }
 
         $this->app->redirect('/trips');
     }
@@ -283,7 +292,11 @@ class TripController
             return;
         }
 
-        $this->db->runQuery('DELETE FROM trajets WHERE id = ?', [(int) $id]);
+        $libelle = $this->libelleTrip($id);
+        $statement = $this->db->runQuery('DELETE FROM trajets WHERE id = ?', [(int) $id]);
+        if ($statement->rowCount() > 0) {
+            $this->audit->record('trajet.supprime_definitivement', (int) $id, 'trajet', ['trajet' => $libelle]);
+        }
         $this->app->redirect('/trips');
     }
 
@@ -386,6 +399,21 @@ class TripController
         );
 
         return $statement->fetch(PDO::FETCH_ASSOC);
+    }
+
+    /**
+     * Description du trajet pour le journal (conservée même si la ligne est ensuite supprimée).
+     *
+     * @param string|int $id
+     */
+    private function libelleTrip($id): ?string
+    {
+        $row = $this->db->runQuery('SELECT origine, destination, depart_le FROM trajets WHERE id = ?', [(int) $id])
+            ->fetch(PDO::FETCH_ASSOC);
+
+        return is_array($row)
+            ? $row['origine'] . ' → ' . $row['destination'] . ' (' . $row['depart_le'] . ')'
+            : null;
     }
 
     private function reservedSeats(int $tripId): int

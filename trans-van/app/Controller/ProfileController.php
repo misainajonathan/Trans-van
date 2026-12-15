@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Utils\AuditLogger;
 use flight\database\SimplePdo;
 use flight\Engine;
 use PDO;
@@ -18,10 +19,14 @@ class ProfileController
     /** @var SimplePdo */
     private $db;
 
-    public function __construct(Engine $app, SimplePdo $db)
+    /** @var AuditLogger */
+    private $audit;
+
+    public function __construct(Engine $app, SimplePdo $db, AuditLogger $audit)
     {
         $this->app = $app;
         $this->db = $db;
+        $this->audit = $audit;
     }
 
     public function index(): void
@@ -173,6 +178,10 @@ class ProfileController
             'UPDATE utilisateurs SET mot_de_passe_hash = ? WHERE id = ?',
             [$newHash, $userId]
         );
+        $this->audit->record('mot_de_passe.modifie', $userId, 'utilisateur', [], [
+            'id' => $userId,
+            'libelle' => (string) ($currentUser['nom'] ?? ''),
+        ]);
 
         $refreshedUser = $this->findUserById($userId);
         $this->renderView(
