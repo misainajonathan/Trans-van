@@ -25,6 +25,7 @@ class ReservationController
     {
         $this->app->render('reservations/liste', [
             'reservations' => $this->modele->lister(),
+            'nonce' => $this->cspNonce(),
         ]);
     }
 
@@ -32,6 +33,7 @@ class ReservationController
     {
         $this->app->render('reservations/nouveau', [
             'clients' => $this->modele->clients(),
+            'nonce' => $this->cspNonce(),
         ]);
     }
 
@@ -73,6 +75,7 @@ class ReservationController
             'editable' => $editable,
             'gestionnaire' => $this->estGestionnaire(),
             'peutModifier' => $this->peutModifier($reservation),
+            'nonce' => $this->cspNonce(),
         ]);
     }
 
@@ -155,6 +158,13 @@ class ReservationController
 
         $this->modele->changerStatut($id, $nouveau);
         $this->app->redirect('/reservations/' . $id);
+    }
+
+    private function cspNonce(): string
+    {
+        $nonce = $this->app->get('csp_nonce');
+
+        return is_string($nonce) ? $nonce : '';
     }
 
     private function estGestionnaire(): bool

@@ -2,7 +2,8 @@
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#101826">
     <title>{% block title %}Trans-van{% endblock %}</title>
     <link rel="stylesheet" href="{{ base_url }}assets/css/transvan.css" nonce="{{ csp_nonce }}">
     <script src="{{ base_url }}assets/js/transvan.js" nonce="{{ csp_nonce }}" defer></script>
@@ -10,7 +11,11 @@
 </head>
 <body>
     <div class="tv-shell">
-        <aside class="tv-sidebar">
+        <button class="tv-menu-toggle" type="button" aria-label="Ouvrir le menu" aria-controls="tv-sidebar" aria-expanded="false" id="tv-menu-toggle">
+            <span></span><span></span><span></span>
+        </button>
+        <button class="tv-sidebar-overlay" type="button" aria-label="Fermer le menu" tabindex="-1"></button>
+        <aside class="tv-sidebar" id="tv-sidebar">
             <a class="tv-brand" href="{{ base_url }}">
                 <span class="tv-brand-mark" aria-hidden="true">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -24,7 +29,7 @@
                     <span class="tv-brand-tagline">Transport &amp; Réservations</span>
                 </span>
             </a>
- 
+
             <nav class="tv-side-nav" aria-label="Navigation principale" id="nav-principale">
                 <a class="tv-side-link" href="{{ base_url }}" data-exact="1">Accueil</a>
                 <a class="tv-side-link" href="{{ base_url }}clients">Clients</a>
@@ -35,7 +40,7 @@
                 {% endif %}
                 <a class="tv-side-link" href="{{ base_url }}profil">Profil</a>
             </nav>
- 
+
             {% if utilisateur is defined and utilisateur %}
             <div class="tv-side-footer">
                 <form class="tv-inline-form" method="post" action="{{ base_url }}deconnexion">
@@ -45,7 +50,7 @@
             </div>
             {% endif %}
         </aside>
- 
+
         <div class="tv-content">
             <main class="tv-container">
                 {% block body %}{% endblock %}
@@ -58,7 +63,7 @@
             </footer>
         </div>
     </div>
- 
+
     <script nonce="{{ csp_nonce }}">
     (function () {
         var chemin = window.location.pathname.replace(/\/+$/, '') || '/';
@@ -71,8 +76,35 @@
                 a.setAttribute('aria-current', 'page');
             }
         });
+
+        var toggle = document.getElementById('tv-menu-toggle');
+        var sidebar = document.getElementById('tv-sidebar');
+        var overlay = document.querySelector('.tv-sidebar-overlay');
+        if (!toggle || !sidebar || !overlay) return;
+
+        function fermerMenu() {
+            document.body.classList.remove('tv-sidebar-open');
+            toggle.setAttribute('aria-expanded', 'false');
+            toggle.setAttribute('aria-label', 'Ouvrir le menu');
+        }
+        function basculerMenu() {
+            var ouvert = toggle.getAttribute('aria-expanded') !== 'true';
+            document.body.classList.toggle('tv-sidebar-open', ouvert);
+            toggle.setAttribute('aria-expanded', ouvert ? 'true' : 'false');
+            toggle.setAttribute('aria-label', ouvert ? 'Fermer le menu' : 'Ouvrir le menu');
+        }
+        toggle.addEventListener('click', basculerMenu);
+        overlay.addEventListener('click', fermerMenu);
+        sidebar.querySelectorAll('a').forEach(function (lien) {
+            lien.addEventListener('click', fermerMenu);
+        });
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') fermerMenu();
+        });
+        window.addEventListener('resize', function () {
+            if (window.innerWidth > 860) fermerMenu();
+        });
     })();
     </script>
 </body>
 </html>
- 
