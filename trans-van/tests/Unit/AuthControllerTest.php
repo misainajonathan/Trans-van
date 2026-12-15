@@ -14,6 +14,25 @@ use PHPUnit\Framework\TestCase;
 
 class AuthControllerTest extends TestCase
 {
+    /** @var array<string, mixed>|null */
+    private $session;
+
+    protected function setUp(): void
+    {
+        $this->session = $_SESSION ?? null;
+        $_SESSION = [];
+    }
+
+    protected function tearDown(): void
+    {
+        if ($this->session === null) {
+            unset($_SESSION);
+            return;
+        }
+
+        $_SESSION = $this->session;
+    }
+
     public function testInscriptionCreatesAccountWithNormalizedEmail(): void
     {
         $model = $this->createModel();
@@ -32,6 +51,10 @@ class AuthControllerTest extends TestCase
         $this->assertIsArray($user);
         $this->assertSame('utilisateur', $user['role']);
         $this->assertTrue(password_verify('correct-horse', $user['mot_de_passe_hash']));
+        $this->assertSame(
+            ['succes', 'Compte créé, vous pouvez vous connecter.'],
+            $_SESSION['flash']
+        );
     }
 
     public function testInscriptionRendersValidationErrors(): void

@@ -54,6 +54,7 @@ class AuthController
         }
 
         $this->modele->creer($nom, $email, password_hash($mdp, PASSWORD_DEFAULT));
+        $_SESSION['flash'] = ['succes', 'Compte créé, vous pouvez vous connecter.'];
         $this->app->redirect('/connexion');
     }
 

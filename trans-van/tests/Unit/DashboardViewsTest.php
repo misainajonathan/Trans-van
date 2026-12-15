@@ -25,7 +25,7 @@ class DashboardViewsTest extends TestCase
 
         self::assertStringContainsString('Commandes en attente : 2', $html);
         self::assertStringContainsString('835 000 Ar', $html);
-        self::assertSame(2, substr_count($html, 'nonce="nonce-test"'));
+        self::assertSame(3, substr_count($html, 'nonce="nonce-test"'));
         self::assertStringContainsString('chart.js@4.4.1', $html);
         self::assertStringContainsString('href="/dashboard"', $html);
     }
@@ -71,7 +71,10 @@ class DashboardViewsTest extends TestCase
             'totaux' => [],
             'nonce' => 'nonce-test',
         ]);
-        self::assertStringContainsString('Aucune réservation validée sur cette période.', $emptyHtml);
+        self::assertStringContainsString(
+            'Aucune réservation validée sur cette période. Changez les dates ci-dessus ou validez une réservation.',
+            $emptyHtml
+        );
         self::assertStringNotContainsString('chart.js', $emptyHtml);
     }
 
@@ -94,6 +97,7 @@ class DashboardViewsTest extends TestCase
             $ds = DIRECTORY_SEPARATOR;
             $nonce = 'view-test-nonce';
             $app = new Engine();
+            $app->set('csp_nonce', $nonce);
             $config = new Config([
                 'app' => [
                     'debug' => false,

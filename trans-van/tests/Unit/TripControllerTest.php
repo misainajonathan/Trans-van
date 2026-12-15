@@ -10,9 +10,21 @@ use flight\Engine;
 use flight\util\Collection;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
+use Twig\Environment;
+use Twig\Loader\FilesystemLoader;
 
 class TripControllerTest extends TestCase
 {
+    public function testEmptyTripListExplainsThatNoTripsAreAvailable(): void
+    {
+        $views = new Environment(new FilesystemLoader(dirname(__DIR__, 2) . '/app/views'));
+        $html = $views->render('trips/index.twig', [
+            'trips' => [],
+        ]);
+
+        self::assertStringContainsString('Aucun trajet disponible pour l\'instant.', $html);
+    }
+
     public function testIndexRendersTripsWithCategoryOrderedByDeparture(): void
     {
         $database = $this->createDatabase();

@@ -64,6 +64,50 @@ class ReservationControllerTest extends TestCase
         (new ReservationController($app, $model))->ajouterLigne($reservationId);
 
         self::assertCount(1, $model->lignes($reservationId));
+        self::assertSame(['succes', 'Ligne ajoutée.'], $_SESSION['flash']);
+    }
+
+    public function testCreatingReservationWithoutClientRedirectsWithFlashError(): void
+    {
+        $_SESSION['utilisateur'] = ['id' => 1, 'role' => 'utilisateur'];
+        $app = $this->createAppMock(['client_id' => '']);
+        $app->expects($this->once())
+            ->method('redirect')
+            ->with('/reservations/nouveau');
+
+        (new ReservationController($app, $this->createModel()))->creer();
+
+        self::assertSame(['erreur', 'Choisissez un client.'], $_SESSION['flash']);
+    }
+
+    public function testCreatingReservationSetsSuccessFlash(): void
+    {
+        $_SESSION['utilisateur'] = ['id' => 1, 'role' => 'utilisateur'];
+        $app = $this->createAppMock(['client_id' => '1']);
+        $app->expects($this->once())
+            ->method('redirect')
+            ->with('/reservations/1');
+
+        (new ReservationController($app, $this->createModel()))->creer();
+
+        self::assertSame(['succes', 'Réservation créée.'], $_SESSION['flash']);
+    }
+
+    public function testInvalidLineQuantityRedirectsWithFlashError(): void
+    {
+        $model = $this->createModel();
+        $reservationId = $model->creer(1, 1);
+        self::assertNotFalse($reservationId);
+        $_SESSION['utilisateur'] = ['id' => 1, 'role' => 'utilisateur'];
+        $app = $this->createAppMock(['trajet_id' => '1', 'quantite' => '0']);
+        $app->expects($this->once())
+            ->method('redirect')
+            ->with('/reservations/' . $reservationId);
+
+        (new ReservationController($app, $model))->ajouterLigne($reservationId);
+
+        self::assertSame(['erreur', 'Quantité invalide.'], $_SESSION['flash']);
+        self::assertSame([], $model->lignes($reservationId));
     }
 
     public function testUserCannotChangeStatusOfAnotherUsersReservation(): void

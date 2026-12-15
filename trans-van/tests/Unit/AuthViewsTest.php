@@ -16,6 +16,7 @@ class AuthViewsTest extends TestCase
         $ds = DIRECTORY_SEPARATOR;
         $nonce = 'test-nonce';
         $app = new Engine();
+        $app->set('csp_nonce', $nonce);
         $config = new Config([
             'app' => [
                 'debug' => false,
