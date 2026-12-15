@@ -59,9 +59,8 @@ error_reporting(E_ALL);
 // Flight core settings from merged Config
 $app->set('flight.base_url', $config->baseUrl());
 $app->set('flight.case_sensitive', false);
-$app->set('flight.log_errors', true);
-// Let Tracy handle errors when debug is on
-$app->set('flight.handle_errors', $config->isDebug() === false);
+$app->set('flight.log_errors', false);
+$app->set('flight.handle_errors', false);
 $app->set('flight.views.path', __DIR__ . $ds . '..' . $ds . 'views');
 $app->set('flight.views.extension', '.twig');
 $app->set('flight.content_length', false);
@@ -70,6 +69,32 @@ $app->set('flight.allow_method_override', false);
 // Harden: keep native View templates inside flight.views.path (Twig has its own loader root).
 // Harmless on older core that ignores the key; applied when flightphp/core supports it.
 $app->set('flight.views.restrict_to_path', true);
+
+$app->map('error', static function (\Throwable $exception) use ($app, $ds): void {
+    error_log(
+        $exception->getMessage() . ' dans ' . $exception->getFile() . ':' . $exception->getLine()
+    );
+
+    $response = $app->response();
+    $response->clearBody();
+    $response->status(500);
+    ob_start();
+    include __DIR__ . $ds . '..' . $ds . 'views' . $ds . 'erreur.php';
+    $html = ob_get_clean();
+    if ($html === false) {
+        throw new \RuntimeException('Impossible de générer la page d’erreur.');
+    }
+    $response->write($html);
+    $response->send();
+});
+
+$app->map('notFound', static function () use ($app): void {
+    $response = $app->response();
+    $response->clearBody();
+    $response->status(404);
+    $response->write('<h1>Page introuvable</h1>');
+    $response->send();
+});
 
 // CSP nonce per request (used by SecurityHeadersMiddleware + Twig globals)
 $nonce = bin2hex(random_bytes(16));
@@ -80,6 +105,14 @@ $app->set('app.project_root', $projectRoot);
 
 // Services: Tracy, DB, Twig, Session, Dice + container handler
 require __DIR__ . $ds . 'services.php';
+
+ini_set('display_errors', '0');
+ini_set('log_errors', '1');
+ini_set('html_errors', '0');
+set_error_handler([$app, 'handleError']);
+set_exception_handler(static function (\Throwable $exception) use ($app): void {
+    $app->error($exception);
+});
 
 $router = $app->router();
 $registerRoutes = require __DIR__ . $ds . 'routes.php';

@@ -23,9 +23,30 @@ class ReservationController
 
     public function liste(): void
     {
+        $query = $this->app->request()->query;
+        $recherche = $this->queryString($query, 'q');
+        $statut = strtolower($this->queryString($query, 'statut'));
+        if (!in_array($statut, ['brouillon', 'validee', 'terminee', 'annulee'], true)) {
+            $statut = '';
+        }
+
+        $tri = $this->queryString($query, 'tri');
+        if (!in_array($tri, ['id', 'client', 'date', 'statut', 'total'], true)) {
+            $tri = 'id';
+        }
+
+        $ordre = strtolower($this->queryString($query, 'ordre'));
+        if (!in_array($ordre, ['asc', 'desc'], true)) {
+            $ordre = 'desc';
+        }
+
         $this->app->render('reservations/liste', [
-            'reservations' => $this->modele->lister(),
             'nonce' => $this->cspNonce(),
+            'reservations' => $this->modele->lister($recherche, $statut, $tri, $ordre),
+            'recherche' => $recherche,
+            'statut' => $statut,
+            'tri' => $tri,
+            'ordre' => $ordre,
         ]);
     }
 
@@ -109,7 +130,7 @@ class ReservationController
             return;
         }
         if (!$this->modele->ajouterLigne($id, $trajetId, $quantite)) {
-            $_SESSION['flash'] = ['erreur', 'Trajet fermé ou introuvable.'];
+            $_SESSION['flash'] = ['erreur', 'Impossible d\'ajouter : trajet fermé ou plus assez de places disponibles.'];
             $this->app->redirect('/reservations/' . $id);
             return;
         }
@@ -232,5 +253,15 @@ class ReservationController
         $value = $this->app->request()->data->$key;
 
         return is_string($value) || is_int($value) ? (string) $value : '';
+    }
+
+    /**
+     * @param object $query
+     */
+    private function queryString($query, string $key): string
+    {
+        $value = $query->$key ?? '';
+
+        return is_scalar($value) ? trim((string) $value) : '';
     }
 }

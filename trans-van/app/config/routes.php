@@ -12,7 +12,6 @@ use App\Controller\HomeController;
 use App\Controller\PostController;
 use App\Controller\DashboardController;
 use App\Controller\ProfileController;
-use App\Controller\TripController;
 use App\Middleware\AuthOriginMiddleware;
 use App\Middleware\RoleMiddleware;
 use App\Middleware\SecurityHeadersMiddleware;
