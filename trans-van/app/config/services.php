@@ -16,6 +16,7 @@
 
 use App\Utils\Config;
 use App\Utils\DatabaseFactory;
+use App\Utils\ResetMailer;
 use Dice\Dice;
 use flight\database\SimplePdo;
 use flight\debug\tracy\TracyExtensionLoader;
@@ -84,7 +85,14 @@ $twig->addGlobal('app_env', $config->env());
 $twig->addGlobal('base_url', $config->baseUrl());
 
 // Prefer PHP templates when present; keep Twig as the default view engine.
-$app->map('render', function (string $template, array $data = []) use ($app, $twig, $viewsPath) {
+$app->map('render', function (string $template, array $data = []) use ($app, $twig, $viewsPath, $nonce, $config) {
+    // Données communes à toutes les vues (PHP et Twig) : le menu a besoin de l'utilisateur connecté.
+    $data += [
+        'utilisateur' => isset($_SESSION['utilisateur']) && is_array($_SESSION['utilisateur'])
+            ? $_SESSION['utilisateur']
+            : null,
+    ];
+
     $viewsRoot = realpath($viewsPath);
     $phpView = realpath($viewsPath . DIRECTORY_SEPARATOR . $template . '.php');
     if ($viewsRoot !== false
@@ -93,6 +101,12 @@ $app->map('render', function (string $template, array $data = []) use ($app, $tw
     ) {
         ob_start();
         try {
+            // Les vues PHP reçoivent aussi le nonce CSP et l'URL de base (déjà globaux côté Twig).
+            $data += [
+                'nonce' => (string) $nonce,
+                'csp_nonce' => (string) $nonce,
+                'base_url' => $config->baseUrl(),
+            ];
             extract($data, EXTR_SKIP);
             require $phpView;
         } catch (\Throwable $exception) {
@@ -130,6 +144,12 @@ if ($savePath !== null && $savePath !== '') {
 $session = new Session($sessionOptions);
 
 // ---------------------------------------------------------------------------
+// Mailer (reset password)
+// ---------------------------------------------------------------------------
+$mailLogFile = $logDir . $ds . 'mail_reset.log';
+$resetMailer = new ResetMailer($mailLogFile, (string) $config->get('mail.driver', 'log'));
+
+// ---------------------------------------------------------------------------
 // Dice + Engine substitutions (required — see Flight DI docs)
 // ---------------------------------------------------------------------------
 $container = new Dice();
@@ -140,6 +160,7 @@ $substitutions = [
     Config::class => $config,
     Environment::class => $twig,
     Session::class => $session,
+    ResetMailer::class => $resetMailer,
 ];
 
 if ($db instanceof SimplePdo) {
@@ -154,6 +175,7 @@ $container = $container->addRule('*', [
 $container = $container->addRule(Config::class, ['shared' => true]);
 $container = $container->addRule(Environment::class, ['shared' => true]);
 $container = $container->addRule(Session::class, ['shared' => true]);
+$container = $container->addRule(ResetMailer::class, ['shared' => true]);
 if ($db instanceof SimplePdo) {
     $container = $container->addRule(SimplePdo::class, ['shared' => true]);
 }

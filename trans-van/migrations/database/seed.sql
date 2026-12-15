@@ -1,6 +1,7 @@
 PRAGMA foreign_keys = ON;
 
 -- Nettoyage dans l'ordre inverse des dépendances (utile pour réinitialiser la démo)
+DELETE FROM audit_log;
 DELETE FROM journal_actions;
 DELETE FROM lignes_reservation;
 DELETE FROM reservations;
@@ -17,7 +18,8 @@ DELETE FROM sqlite_sequence WHERE name IN (
     'trajets',
     'reservations',
     'lignes_reservation',
-    'journal_actions'
+    'journal_actions',
+    'audit_log'
 );
 
 -- 1. Utilisateurs (remplacer $2y$12$nYGWJoXfaAfmtVltPSzf2upNfhiaCJUboLkBesyYYBBmEPjcXbxoi par un hash généré avec password_hash() en PHP)

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Utils\AuditLogger;
 use App\Utils\Config;
 use App\Utils\ResetMailer;
 use DateTimeImmutable;
@@ -23,13 +24,15 @@ class PasswordResetController
     private SimplePdo $db;
     private Config $config;
     private ResetMailer $mailer;
+    private AuditLogger $audit;
 
-    public function __construct(Engine $app, SimplePdo $db, Config $config, ResetMailer $mailer)
+    public function __construct(Engine $app, SimplePdo $db, Config $config, ResetMailer $mailer, AuditLogger $audit)
     {
         $this->app = $app;
         $this->db = $db;
         $this->config = $config;
         $this->mailer = $mailer;
+        $this->audit = $audit;
     }
 
     public function showForgotForm(): void
@@ -226,6 +229,14 @@ class PasswordResetController
             }
             throw $e;
         }
+
+        // Journal : l'identité du compte, jamais le jeton ni le nouveau mot de passe.
+        $resetUserId = (int) $row['utilisateur_id'];
+        $resetNom = $this->db->runQuery('SELECT nom FROM utilisateurs WHERE id = ?', [$resetUserId])->fetchColumn();
+        $this->audit->record('mot_de_passe.reinitialise', $resetUserId, 'utilisateur', [], [
+            'id' => $resetUserId,
+            'libelle' => is_string($resetNom) ? $resetNom : '',
+        ]);
 
         $this->app->redirect('/connexion?reset=1');
     }

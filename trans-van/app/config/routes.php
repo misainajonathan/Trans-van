@@ -21,6 +21,9 @@ use App\Utils\DatabaseFactory;
 use flight\Engine;
 use flight\net\Router;
 use App\Controller\ReservationController;
+use App\Controller\PasswordResetController;
+use App\Controller\JournalController;
+use App\Controller\AdminUtilisateurController;
 
 return static function (Router $router, Engine $app, Config $config): void {
     $router->group('', function (Router $router) use ($config, $app) {
@@ -133,10 +136,29 @@ return static function (Router $router, Engine $app, Config $config): void {
                 },
             ]);
 
+            $router->group('', function (Router $router) {
+                $router->get('/admin/journal', [JournalController::class, 'index']);
+                $router->get('/admin/utilisateurs', [AdminUtilisateurController::class, 'liste']);
+                $router->post('/admin/utilisateurs/@id:[0-9]+/role', [AdminUtilisateurController::class, 'changerRole'])
+                    ->addMiddleware(AuthOriginMiddleware::class);
+            }, [
+                static function (array $params = []) use ($app): void {
+                    (new RoleMiddleware($app, ['administrateur']))
+                        ->before($params);
+                },
+            ]);
+
             $router->group('/api', function (Router $router) {
                 $router->get('/posts', [PostController::class, 'apiIndex']);
                 $router->get('/posts/@id:[0-9]+', [PostController::class, 'apiShow']);
             });
+
+            $router->get('/mot-de-passe-oublie', [PasswordResetController::class, 'showForgotForm']);
+            $router->post('/mot-de-passe-oublie', [PasswordResetController::class, 'sendResetLink'])
+                ->addMiddleware(AuthOriginMiddleware::class);
+            $router->get('/reinitialiser-mot-de-passe', [PasswordResetController::class, 'showResetForm']);
+            $router->post('/reinitialiser-mot-de-passe', [PasswordResetController::class, 'resetPassword'])
+                ->addMiddleware(AuthOriginMiddleware::class);
         }
     }, [SecurityHeadersMiddleware::class]);
 };

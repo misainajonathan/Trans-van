@@ -28,7 +28,14 @@ if ($tvUser !== null) {
     $tvLiens[] = ['/clients', 'Clients'];
     $tvLiens[] = ['/trips', 'Trajets'];
     $tvLiens[] = ['/reservations', 'Réservations'];
+    if (in_array($tvUser['role'] ?? null, ['gestionnaire', 'administrateur'], true)) {
+        $tvLiens[] = ['/dashboard', 'Tableau de bord'];
+    }
     $tvLiens[] = ['/profil', 'Profil'];
+    if (($tvUser['role'] ?? null) === 'administrateur') {
+        $tvLiens[] = ['/admin/journal', 'Journal'];
+        $tvLiens[] = ['/admin/utilisateurs', 'Utilisateurs'];
+    }
 } else {
     $tvLiens[] = ['/connexion', 'Connexion'];
     $tvLiens[] = ['/inscription', 'Inscription'];

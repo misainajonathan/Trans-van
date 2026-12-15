@@ -1,7 +1,7 @@
 -- Initial Trans-van schema for fresh databases.
 -- Keep this migration non-destructive so it can also run against the existing demo database.
 CREATE TABLE IF NOT EXISTS utilisateurs (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    id INTEGER PRIMARY KEY AUTO INCREMENT,
     nom TEXT NOT NULL,
     email TEXT NOT NULL UNIQUE,
     mot_de_passe_hash TEXT NOT NULL,

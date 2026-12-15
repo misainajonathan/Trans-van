@@ -10,13 +10,7 @@
     {% block head %}{% endblock %}
 </head>
 <body>
-    {% set current_user = utilisateur is defined and utilisateur
-        ? utilisateur
-        : (auth_user is defined and auth_user
-            ? auth_user
-            : (session is defined and session.utilisateur is defined
-                ? session.utilisateur
-                : null)) %}
+    {% set current_user = utilisateur|default(null) %}
     <div class="tv-shell">
         <button class="tv-menu-toggle" type="button" aria-label="Ouvrir le menu" aria-controls="tv-sidebar" aria-expanded="false" id="tv-menu-toggle">
             <span></span><span></span><span></span>
@@ -39,23 +33,32 @@
 
             <nav class="tv-side-nav" aria-label="Navigation principale" id="nav-principale">
                 <a class="tv-side-link" href="{{ base_url }}" data-exact="1">Accueil</a>
-                <a class="tv-side-link" href="{{ base_url }}clients">Clients</a>
-                <a class="tv-side-link" href="{{ base_url }}trips">Trajets</a>
-                <a class="tv-side-link" href="{{ base_url }}reservations">Réservations</a>
-                {% if current_user and current_user.role is defined and current_user.role in ['gestionnaire', 'administrateur'] %}
-                    <a class="tv-side-link" href="{{ base_url }}dashboard">Tableau de bord</a>
+                {% if current_user %}
+                    <a class="tv-side-link" href="{{ base_url }}clients">Clients</a>
+                    <a class="tv-side-link" href="{{ base_url }}trips">Trajets</a>
+                    <a class="tv-side-link" href="{{ base_url }}reservations">Réservations</a>
+                    {% if current_user.role in ['gestionnaire', 'administrateur'] %}
+                        <a class="tv-side-link" href="{{ base_url }}dashboard">Tableau de bord</a>
+                    {% endif %}
+                    <a class="tv-side-link" href="{{ base_url }}profil">Profil</a>
+                    {% if current_user.role == 'administrateur' %}
+                        <a class="tv-side-link" href="{{ base_url }}admin/journal">Journal</a>
+                        <a class="tv-side-link" href="{{ base_url }}admin/utilisateurs">Utilisateurs</a>
+                    {% endif %}
+                {% else %}
+                    <a class="tv-side-link" href="{{ base_url }}connexion">Connexion</a>
+                    <a class="tv-side-link" href="{{ base_url }}inscription">Inscription</a>
                 {% endif %}
-                <a class="tv-side-link" href="{{ base_url }}profil">Profil</a>
             </nav>
 
+            {% if current_user %}
             <div class="tv-side-footer">
                 <form class="tv-inline-form" method="post" action="{{ base_url }}deconnexion">
                     <button class="tv-btn tv-btn-secondary" type="submit">Déconnexion</button>
                 </form>
-                {% if current_user and current_user.nom is defined and current_user.nom %}
-                    <span class="tv-side-user">Connecté : {{ current_user.nom }}</span>
-                {% endif %}
+                <span class="tv-side-user">Connecté : {{ current_user.nom }}</span>
             </div>
+            {% endif %}
         </aside>
 
         <div class="tv-content">
