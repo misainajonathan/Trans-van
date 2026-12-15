@@ -29,6 +29,9 @@ $email  = $email ?? '';
     </form>
  
     <p class="tv-card-footer">Pas de compte ? <a href="/inscription">S’inscrire</a></p>
+    <p class="tv-muted">
+    <a href="/mot-de-passe-oublie">Mot de passe oublié ?</a>
+</p>
 </div>
  
  
