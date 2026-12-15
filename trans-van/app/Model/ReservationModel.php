@@ -32,12 +32,40 @@ class ReservationModel
     /**
      * @return list<array<string, mixed>>
      */
-    public function lister(): array
+    public function lister(
+        string $recherche = '',
+        string $statut = '',
+        string $tri = 'id',
+        string $ordre = 'desc'
+    ): array
     {
-        $statement = $this->db->query($this->base . ' GROUP BY r.id ORDER BY r.id DESC');
-        if ($statement === false) {
-            throw new RuntimeException('Impossible de charger les réservations.');
+        $colonnes = [
+            'id' => 'r.id',
+            'client' => 'c.nom',
+            'date' => 'r.cree_le',
+            'statut' => 'r.statut',
+            'total' => 'total',
+        ];
+        $colonne = $colonnes[$tri] ?? 'r.id';
+        $sens = $ordre === 'asc' ? 'ASC' : 'DESC';
+
+        $where = [];
+        $params = [];
+        if ($recherche !== '') {
+            $where[] = '(c.nom LIKE ? OR c.prenom LIKE ?)';
+            $params[] = '%' . $recherche . '%';
+            $params[] = '%' . $recherche . '%';
         }
+        if (in_array($statut, ['brouillon', 'validee', 'terminee', 'annulee'], true)) {
+            $where[] = 'r.statut = ?';
+            $params[] = $statut;
+        }
+
+        $sql = $this->base
+            . ($where !== [] ? ' WHERE ' . implode(' AND ', $where) : '')
+            . " GROUP BY r.id ORDER BY $colonne $sens, r.id DESC";
+        $statement = $this->db->prepare($sql);
+        $statement->execute($params);
 
         return $statement->fetchAll(PDO::FETCH_ASSOC);
     }
