@@ -10,6 +10,13 @@
     {% block head %}{% endblock %}
 </head>
 <body>
+    {% set current_user = utilisateur is defined and utilisateur
+        ? utilisateur
+        : (auth_user is defined and auth_user
+            ? auth_user
+            : (session is defined and session.utilisateur is defined
+                ? session.utilisateur
+                : null)) %}
     <div class="tv-shell">
         <button class="tv-menu-toggle" type="button" aria-label="Ouvrir le menu" aria-controls="tv-sidebar" aria-expanded="false" id="tv-menu-toggle">
             <span></span><span></span><span></span>
@@ -35,20 +42,20 @@
                 <a class="tv-side-link" href="{{ base_url }}clients">Clients</a>
                 <a class="tv-side-link" href="{{ base_url }}trips">Trajets</a>
                 <a class="tv-side-link" href="{{ base_url }}reservations">Réservations</a>
-                {% if utilisateur is defined and utilisateur and utilisateur.role in ['gestionnaire', 'administrateur'] %}
+                {% if current_user and current_user.role is defined and current_user.role in ['gestionnaire', 'administrateur'] %}
                     <a class="tv-side-link" href="{{ base_url }}dashboard">Tableau de bord</a>
                 {% endif %}
                 <a class="tv-side-link" href="{{ base_url }}profil">Profil</a>
             </nav>
 
-            {% if utilisateur is defined and utilisateur %}
             <div class="tv-side-footer">
                 <form class="tv-inline-form" method="post" action="{{ base_url }}deconnexion">
                     <button class="tv-btn tv-btn-secondary" type="submit">Déconnexion</button>
                 </form>
-                <span class="tv-side-user">Connecté : {{ utilisateur.nom }}</span>
+                {% if current_user and current_user.nom is defined and current_user.nom %}
+                    <span class="tv-side-user">Connecté : {{ current_user.nom }}</span>
+                {% endif %}
             </div>
-            {% endif %}
         </aside>
 
         <div class="tv-content">
