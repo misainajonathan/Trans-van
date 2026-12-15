@@ -150,6 +150,7 @@ class ClientController
             'next_url' => $nextUrl,
             'has_active_filter' => $hasActiveFilter,
             'is_admin' => $this->isAdmin(),
+            'nonce' => $this->cspNonce(),
         ]);
     }
 
@@ -166,6 +167,7 @@ class ClientController
         $this->app->render('clients/detail', [
             'client' => $client,
             'is_admin' => $this->isAdmin(),
+            'nonce' => $this->cspNonce(),
         ]);
     }
 
@@ -179,7 +181,11 @@ class ClientController
             $this->app->notFound();
             return;
         }
-        $this->app->render('clients/formulaire', ['client' => $client, 'erreurs' => []]);
+        $this->app->render('clients/formulaire', [
+            'client' => $client,
+            'erreurs' => [],
+            'nonce' => $this->cspNonce(),
+        ]);
     }
 
     /**
@@ -202,9 +208,15 @@ class ClientController
         ];
 
         $erreurs = [];
-        if ($d['prenom'] === '') $erreurs['prenom'] = 'Le prénom est obligatoire.';
-        if ($d['nom'] === '') $erreurs['nom'] = 'Le nom est obligatoire.';
-        if ($d['telephone'] === '') $erreurs['telephone'] = 'Le téléphone est obligatoire.';
+        if ($d['prenom'] === '') {
+            $erreurs['prenom'] = 'Le prénom est obligatoire.';
+        }
+        if ($d['nom'] === '') {
+            $erreurs['nom'] = 'Le nom est obligatoire.';
+        }
+        if ($d['telephone'] === '') {
+            $erreurs['telephone'] = 'Le téléphone est obligatoire.';
+        }
         if ($d['email'] !== '' && !filter_var($d['email'], FILTER_VALIDATE_EMAIL)) {
             $erreurs['email'] = 'E-mail invalide.';
         }
@@ -213,7 +225,11 @@ class ClientController
             if ($id) {
                 $d['id'] = (int) $id;
             }
-            $this->app->render('clients/formulaire', ['client' => $d, 'erreurs' => $erreurs]);
+            $this->app->render('clients/formulaire', [
+                'client' => $d,
+                'erreurs' => $erreurs,
+                'nonce' => $this->cspNonce(),
+            ]);
             return;
         }
 
@@ -275,9 +291,33 @@ class ClientController
         return $statement->fetch(PDO::FETCH_ASSOC);
     }
 
-    private function isAdmin(): bool
+    private function cspNonce(): string
+    {
+        $nonce = $this->app->get('csp_nonce');
+
+        return is_string($nonce) ? $nonce : '';
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function currentUser(): ?array
     {
         $user = $this->app->get('auth.user');
+        if (is_array($user)) {
+            return $user;
+        }
+
+        if (isset($_SESSION['utilisateur']) && is_array($_SESSION['utilisateur'])) {
+            return $_SESSION['utilisateur'];
+        }
+
+        return null;
+    }
+
+    private function isAdmin(): bool
+    {
+        $user = $this->currentUser();
         $role = is_array($user) ? ($user['role'] ?? null) : null;
 
         return $role === 'administrateur';

@@ -6,65 +6,107 @@
 /** @var bool $gestionnaire */
 /** @var bool $peutModifier */
 include __DIR__ . '/../layout/haut.php';
+ 
+$e = static fn (mixed $v): string => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
+$id = (int) $r['id'];
+$statut = (string) $r['statut'];
+ 
+$peutValider  = $statut === 'brouillon' && $peutModifier;
+$peutTerminer = $statut === 'validee' && $gestionnaire;
+$peutAnnuler  = in_array($statut, ['brouillon', 'validee'], true) && $gestionnaire;
 ?>
-
-<nav><a href="/">Accueil</a> &gt; <a href="/reservations">Réservations</a> &gt; N° <?= (int) $r['id'] ?></nav>
-
-<h1>Réservation N° <?= (int) $r['id'] ?></h1>
-<p>Client : <?= htmlspecialchars((string) $r['prenom'] . ' ' . (string) $r['nom'], ENT_QUOTES, 'UTF-8') ?></p>
-<p>Statut : <?= htmlspecialchars((string) $r['statut'], ENT_QUOTES, 'UTF-8') ?></p>
-
-<?php if (empty($lignes)) { ?>
-    <p>Cette réservation est vide.<?= $editable ? ' Choisissez un trajet et une quantité ci-dessous, puis cliquez sur « Ajouter ».' : '' ?></p>
-<?php } else { ?>
-    <table>
-        <?php foreach ($lignes as $l) { ?>
-        <tr>
-            <td><?= htmlspecialchars((string) $l['origine'] . ' → ' . (string) $l['destination'], ENT_QUOTES, 'UTF-8') ?> (<?= htmlspecialchars((string) $l['depart_le'], ENT_QUOTES, 'UTF-8') ?>)</td>
-            <td><?= (int) $l['quantite'] ?> × <?= number_format((float) $l['prix_unitaire'], 0, ',', ' ') ?></td>
-            <td><?= number_format((int) $l['quantite'] * (float) $l['prix_unitaire'], 0, ',', ' ') ?> Ar</td>
-            <td>
-                <?php if ($editable) { ?>
-                <form method="post" action="/reservations/<?= (int) $r['id'] ?>/lignes/<?= (int) $l['id'] ?>/supprimer">
-                    <button type="submit">Retirer</button>
-                </form>
-                <?php } ?>
-            </td>
-        </tr>
-        <?php } ?>
-    </table>
-<?php } ?>
-<p><strong>Total : <?= number_format((float) $r['total'], 0, ',', ' ') ?> Ar</strong></p>
-
-<?php if ($editable && $trajets !== []) { ?>
-    <form method="post" action="/reservations/<?= (int) $r['id'] ?>/lignes">
-        <select name="trajet_id" required>
-            <?php foreach ($trajets as $t) { ?>
-                <option value="<?= (int) $t['id'] ?>"><?= htmlspecialchars((string) $t['origine'] . ' → ' . (string) $t['destination'] . ' ' . (string) $t['depart_le'], ENT_QUOTES, 'UTF-8') ?> (<?= number_format((float) $t['prix'], 0, ',', ' ') ?> Ar)</option>
+<nav class="tv-breadcrumb" aria-label="Fil d’Ariane">
+    <a href="/reservations">Réservations</a> &rsaquo;
+    <span>N° <?= $id ?></span>
+</nav>
+ 
+<div class="tv-header">
+    <h1>Réservation N° <?= $id ?></h1>
+    <div class="tv-actions">
+        <a class="tv-btn tv-btn-secondary" href="/reservations">Retour</a>
+        <?php if ($peutValider || $peutTerminer || $peutAnnuler) { ?>
+        <form class="tv-inline-form" method="post" action="/reservations/<?= $id ?>/statut">
+            <?php if ($peutValider) { ?>
+                <button class="tv-btn" name="statut" value="validee" type="submit">Valider</button>
             <?php } ?>
-        </select>
-        <input type="number" name="quantite" min="1" value="1" required>
-        <button type="submit">Ajouter</button>
+            <?php if ($peutTerminer) { ?>
+                <button class="tv-btn tv-btn-secondary" name="statut" value="terminee" type="submit">Marquer terminée</button>
+            <?php } ?>
+            <?php if ($peutAnnuler) { ?>
+                <button class="tv-btn tv-btn-danger" name="statut" value="annulee" type="submit"
+                        data-confirm="Annuler cette réservation ?" data-confirm-label="Annuler la réservation">Annuler</button>
+            <?php } ?>
+        </form>
+        <?php } ?>
+    </div>
+</div>
+ 
+<div class="tv-card">
+    <dl class="tv-info-grid">
+        <div><dt>Client</dt><dd><?= $e((string) $r['prenom'] . ' ' . (string) $r['nom']) ?></dd></div>
+        <div><dt>Statut</dt><dd><?= tv_statut_reservation($statut) ?></dd></div>
+    </dl>
+</div>
+ 
+<div class="tv-card">
+    <h2>Trajets réservés</h2>
+ 
+    <?php if (empty($lignes)) { ?>
+        <p class="tv-muted">Aucune ligne enregistrée pour cette réservation.</p>
+    <?php } else { ?>
+        <div class="tv-table-wrap">
+            <table class="tv-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Trajet</th>
+                        <th scope="col">Tarif unitaire</th>
+                        <th scope="col">Sous-total</th>
+                        <?php if ($editable) { ?><th scope="col">Actions</th><?php } ?>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($lignes as $l) { ?>
+                    <tr>
+                        <td><?= $e((string) $l['origine'] . ' → ' . (string) $l['destination']) ?> (<?= $e($l['depart_le']) ?>)</td>
+                        <td><?= (int) $l['quantite'] ?> × <?= number_format((float) $l['prix_unitaire'], 0, ',', ' ') ?> Ar</td>
+                        <td><?= number_format((int) $l['quantite'] * (float) $l['prix_unitaire'], 0, ',', ' ') ?> Ar</td>
+                        <?php if ($editable) { ?>
+                        <td>
+                            <form class="tv-inline-form" method="post" action="/reservations/<?= $id ?>/lignes/<?= (int) $l['id'] ?>/supprimer">
+                                <button class="tv-btn tv-btn-danger tv-btn-sm" type="submit">Retirer</button>
+                            </form>
+                        </td>
+                        <?php } ?>
+                    </tr>
+                    <?php } ?>
+                </tbody>
+            </table>
+        </div>
+    <?php } ?>
+ 
+    <p class="tv-total"><strong>Total : <?= number_format((float) $r['total'], 0, ',', ' ') ?> Ar</strong></p>
+</div>
+ 
+<?php if ($editable && $trajets !== []) { ?>
+<div class="tv-card">
+    <h2>Ajouter un trajet</h2>
+    <form class="tv-form tv-form-inline" method="post" action="/reservations/<?= $id ?>/lignes" data-loading>
+        <div class="tv-form-row">
+            <label for="resa-trajet">Trajet</label>
+            <select id="resa-trajet" name="trajet_id" required>
+                <?php foreach ($trajets as $t) { ?>
+                    <option value="<?= (int) $t['id'] ?>"><?= $e((string) $t['origine'] . ' → ' . (string) $t['destination'] . ' ' . (string) $t['depart_le']) ?> (<?= number_format((float) $t['prix'], 0, ',', ' ') ?> Ar)</option>
+                <?php } ?>
+            </select>
+        </div>
+        <div class="tv-form-row">
+            <label for="resa-quantite">Places</label>
+            <input id="resa-quantite" type="number" name="quantite" min="1" value="1" required>
+        </div>
+        <button class="tv-btn" type="submit">Ajouter</button>
     </form>
+</div>
 <?php } ?>
-
-<?php if (($r['statut'] === 'brouillon' && $peutModifier)
-    || ($r['statut'] === 'validee' && $gestionnaire)
-    || (in_array($r['statut'], ['brouillon', 'validee'], true) && $gestionnaire)
-) { ?>
-<form method="post" action="/reservations/<?= (int) $r['id'] ?>/statut">
-    <?php if ($r['statut'] === 'brouillon' && $peutModifier) { ?>
-        <button name="statut" value="validee">Valider</button>
-    <?php } ?>
-    <?php if ($r['statut'] === 'validee' && $gestionnaire) { ?>
-        <button name="statut" value="terminee">Marquer terminée</button>
-    <?php } ?>
-    <?php if (in_array($r['statut'], ['brouillon', 'validee'], true) && $gestionnaire) { ?>
-        <button name="statut" value="annulee" onclick="return confirm('Annuler cette réservation ?')">Annuler</button>
-    <?php } ?>
-</form>
-<?php } ?>
-
-<a href="/reservations">Retour</a>
-
+ 
 <?php include __DIR__ . '/../layout/bas.php'; ?>
+ 

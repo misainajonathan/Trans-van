@@ -1,32 +1,77 @@
 <?php
 /** @var array<string, mixed> $client */
 /** @var array<string, string> $erreurs */
+/** @var string|null $nonce */
 include __DIR__ . '/../layout/haut.php';
+ 
+$client     = $client ?? [];
+$erreurs    = $erreurs ?? [];
+$estEdition = isset($client['id']);
+ 
+$e = static fn (mixed $v): string => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
+$titre = $estEdition
+    ? 'Modifier ' . trim((string) ($client['nom'] ?? '') . ' ' . (string) ($client['prenom'] ?? ''))
+    : 'Nouveau client';
+ 
+/** Attributs d'accessibilité d'un champ en erreur. */
+$invalide = static fn (string $champ): string => isset($erreurs[$champ])
+    ? ' aria-invalid="true" aria-describedby="err-' . $champ . '"'
+    : '';
+$erreur = static function (string $champ) use ($erreurs, $e): string {
+    return isset($erreurs[$champ])
+        ? '<span class="tv-field-error" id="err-' . $champ . '">Erreur : ' . $e($erreurs[$champ]) . '</span>'
+        : '';
+};
 ?>
-
-<nav><a href="/">Accueil</a> &gt; <a href="/clients">Clients</a> &gt; <?= isset($client['id']) ? 'Modifier' : 'Nouveau' ?></nav>
-
-<h1><?= isset($client['id']) ? 'Modifier' : 'Nouveau' ?> client</h1>
-
-<form method="post">
-    <p>
-        <input name="prenom" placeholder="Prénom" value="<?= htmlspecialchars((string) ($client['prenom'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
-        <?php if (isset($erreurs['prenom'])) { ?><small style="color:red">✖ <?= htmlspecialchars($erreurs['prenom'], ENT_QUOTES, 'UTF-8') ?></small><?php } ?>
-    </p>
-    <p>
-        <input name="nom" placeholder="Nom" value="<?= htmlspecialchars((string) ($client['nom'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
-        <?php if (isset($erreurs['nom'])) { ?><small style="color:red">✖ <?= htmlspecialchars($erreurs['nom'], ENT_QUOTES, 'UTF-8') ?></small><?php } ?>
-    </p>
-    <p>
-        <input name="telephone" placeholder="Téléphone" value="<?= htmlspecialchars((string) ($client['telephone'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
-        <?php if (isset($erreurs['telephone'])) { ?><small style="color:red">✖ <?= htmlspecialchars($erreurs['telephone'], ENT_QUOTES, 'UTF-8') ?></small><?php } ?>
-    </p>
-    <p><input name="adresse" placeholder="Adresse" value="<?= htmlspecialchars((string) ($client['adresse'] ?? ''), ENT_QUOTES, 'UTF-8') ?>"></p>
-    <p>
-        <input name="email" placeholder="E-mail" value="<?= htmlspecialchars((string) ($client['email'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
-        <?php if (isset($erreurs['email'])) { ?><small style="color:red">✖ <?= htmlspecialchars($erreurs['email'], ENT_QUOTES, 'UTF-8') ?></small><?php } ?>
-    </p>
-    <button type="submit">Enregistrer</button>
+<nav class="tv-breadcrumb" aria-label="Fil d’Ariane">
+    <a href="/clients">Clients</a> &rsaquo;
+    <span><?= $estEdition ? 'Modifier' : 'Nouveau' ?></span>
+</nav>
+ 
+<div class="tv-header">
+    <h1><?= $e($titre) ?></h1>
+</div>
+ 
+<form class="tv-form" method="post" data-loading="Enregistrement en cours…">
+    <div class="tv-card">
+        <div class="tv-form-grid">
+            <div class="tv-form-row">
+                <label for="client-prenom">Prénom *</label>
+                <input id="client-prenom" type="text" name="prenom" value="<?= $e($client['prenom'] ?? '') ?>"<?= $invalide('prenom') ?>>
+                <?= $erreur('prenom') ?>
+            </div>
+ 
+            <div class="tv-form-row">
+                <label for="client-nom">Nom *</label>
+                <input id="client-nom" type="text" name="nom" value="<?= $e($client['nom'] ?? '') ?>"<?= $invalide('nom') ?>>
+                <?= $erreur('nom') ?>
+            </div>
+ 
+            <div class="tv-form-row">
+                <label for="client-telephone">Téléphone *</label>
+                <input id="client-telephone" type="tel" name="telephone" value="<?= $e($client['telephone'] ?? '') ?>"<?= $invalide('telephone') ?>>
+                <?= $erreur('telephone') ?>
+            </div>
+ 
+            <div class="tv-form-row">
+                <label for="client-email">E-mail (facultatif)</label>
+                <input id="client-email" type="text" inputmode="email" name="email" value="<?= $e($client['email'] ?? '') ?>"<?= $invalide('email') ?>>
+                <?= $erreur('email') ?>
+            </div>
+ 
+            <div class="tv-form-row tv-col-full">
+                <label for="client-adresse">Adresse (facultatif)</label>
+                <input id="client-adresse" type="text" name="adresse" value="<?= $e($client['adresse'] ?? '') ?>">
+            </div>
+        </div>
+    </div>
+ 
+    <div class="tv-actions tv-actions-end">
+        <a class="tv-btn tv-btn-secondary" href="<?= $estEdition ? '/clients/' . (int) $client['id'] : '/clients' ?>">Annuler</a>
+        <button class="tv-btn" type="submit">Enregistrer</button>
+    </div>
 </form>
-
+ 
+ 
 <?php include __DIR__ . '/../layout/bas.php'; ?>
+ 

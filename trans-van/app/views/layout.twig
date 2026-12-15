@@ -2,87 +2,116 @@
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#101826">
     <title>{% block title %}Trans-van{% endblock %}</title>
-    <style nonce="{{ csp_nonce }}">
-        :root {
-            --bg: #0f1419;
-            --panel: #1a2332;
-            --text: #e7ecf3;
-            --muted: #8b9bb4;
-            --accent: #3d8bfd;
-            --border: #2a3548;
-        }
-        * { box-sizing: border-box; }
-        body {
-            margin: 0;
-            font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-            background: var(--bg);
-            color: var(--text);
-            line-height: 1.5;
-            min-height: 100vh;
-        }
-        a { color: var(--accent); text-decoration: none; }
-        a:hover { text-decoration: underline; }
-        header {
-            border-bottom: 1px solid var(--border);
-            padding: 1rem 1.5rem;
-            display: flex;
-            gap: 2rem;
-            align-items: center;
-            justify-content: space-between;
-            background: var(--panel);
-        }
-        header .brand { color: var(--text); font-weight: 700; white-space: nowrap; }
-        header nav {
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: flex-end;
-            gap: 0.35rem;
-            font-size: 0.95rem;
-        }
-        header nav a { padding: 0.45rem 0.7rem; border-radius: 4px; }
-        header nav a:hover { background: var(--bg); text-decoration: none; }
-        main { max-width: 720px; margin: 2rem auto; padding: 0 1.5rem; }
-        .card {
-            background: var(--panel);
-            border: 1px solid var(--border);
-            border-radius: 10px;
-            padding: 1.5rem;
-            margin-bottom: 1rem;
-        }
-        h1 { margin-top: 0; font-size: 1.75rem; }
-        .muted { color: var(--muted); font-size: 0.9rem; }
-        ul.posts { list-style: none; padding: 0; margin: 0; }
-        ul.posts li { padding: 0.75rem 0; border-bottom: 1px solid var(--border); }
-        ul.posts li:last-child { border-bottom: none; }
-        code {
-            background: #0b1018;
-            padding: 0.15rem 0.4rem;
-            border-radius: 4px;
-            font-size: 0.9em;
-        }
-        @media (max-width: 600px) {
-            header { align-items: flex-start; flex-direction: column; gap: 0.75rem; padding: 1rem; }
-            header nav { justify-content: flex-start; margin: 0 -0.5rem; }
-            header nav a { padding: 0.45rem 0.5rem; }
-        }
-    </style>
+    <link rel="stylesheet" href="{{ base_url }}assets/css/transvan.css" nonce="{{ csp_nonce }}">
+    <script src="{{ base_url }}assets/js/transvan.js" nonce="{{ csp_nonce }}" defer></script>
     {% block head %}{% endblock %}
 </head>
 <body>
-    <header>
-        <a class="brand" href="{{ base_url }}">Trans-van</a>
-        <nav aria-label="Navigation principale">
-            <a href="{{ base_url }}">Accueil</a>
-            <a href="{{ base_url }}clients">Clients</a>
-            <a href="{{ base_url }}trips">Trajets</a>
-            <a href="{{ base_url }}profil">Profil</a>
+    {% set current_user = utilisateur is defined and utilisateur
+        ? utilisateur
+        : (auth_user is defined and auth_user
+            ? auth_user
+            : (session is defined and session.utilisateur is defined
+                ? session.utilisateur
+                : null)) %}
+    <div class="tv-shell">
+        <button class="tv-menu-toggle" type="button" aria-label="Ouvrir le menu" aria-controls="tv-sidebar" aria-expanded="false" id="tv-menu-toggle">
+            <span></span><span></span><span></span>
+        </button>
+        <button class="tv-sidebar-overlay" type="button" aria-label="Fermer le menu" tabindex="-1"></button>
+        <aside class="tv-sidebar" id="tv-sidebar">
+            <a class="tv-brand" href="{{ base_url }}">
+                <span class="tv-brand-mark" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 17h1m16 0h1M5 17a2 2 0 1 0 4 0m6 0a2 2 0 1 0 4 0"/>
+                        <path d="M5 17H3v-6l2-5h12l4 5v6h-2m-10 0h6"/>
+                        <path d="M3 11h18"/>
+                    </svg>
+                </span>
+                <span class="tv-brand-text">
+                    <span class="tv-brand-name">Trans-van</span>
+                    <span class="tv-brand-tagline">Transport &amp; Réservations</span>
+                </span>
+            </a>
 
-        </nav>
-    </header>
-    <main>
-        {% block body %}{% endblock %}
-    </main>
+            <nav class="tv-side-nav" aria-label="Navigation principale" id="nav-principale">
+                <a class="tv-side-link" href="{{ base_url }}" data-exact="1">Accueil</a>
+                <a class="tv-side-link" href="{{ base_url }}clients">Clients</a>
+                <a class="tv-side-link" href="{{ base_url }}trips">Trajets</a>
+                <a class="tv-side-link" href="{{ base_url }}reservations">Réservations</a>
+                {% if current_user and current_user.role is defined and current_user.role in ['gestionnaire', 'administrateur'] %}
+                    <a class="tv-side-link" href="{{ base_url }}dashboard">Tableau de bord</a>
+                {% endif %}
+                <a class="tv-side-link" href="{{ base_url }}profil">Profil</a>
+            </nav>
+
+            <div class="tv-side-footer">
+                <form class="tv-inline-form" method="post" action="{{ base_url }}deconnexion">
+                    <button class="tv-btn tv-btn-secondary" type="submit">Déconnexion</button>
+                </form>
+                {% if current_user and current_user.nom is defined and current_user.nom %}
+                    <span class="tv-side-user">Connecté : {{ current_user.nom }}</span>
+                {% endif %}
+            </div>
+        </aside>
+
+        <div class="tv-content">
+            <main class="tv-container">
+                {% block body %}{% endblock %}
+            </main>
+            <footer class="tv-footer">
+                <div class="tv-footer-inner">
+                    <span>Trans-van — Gestion des trajets, clients et réservations</span>
+                    <span>Coopérative interurbaine</span>
+                </div>
+            </footer>
+        </div>
+    </div>
+
+    <script nonce="{{ csp_nonce }}">
+    (function () {
+        var chemin = window.location.pathname.replace(/\/+$/, '') || '/';
+        document.querySelectorAll('#nav-principale a').forEach(function (a) {
+            var cible = a.pathname.replace(/\/+$/, '') || '/';
+            var actif = chemin === cible ||
+                (a.getAttribute('data-exact') !== '1' && cible !== '/' && chemin.indexOf(cible + '/') === 0);
+            if (actif) {
+                a.classList.add('is-active');
+                a.setAttribute('aria-current', 'page');
+            }
+        });
+
+        var toggle = document.getElementById('tv-menu-toggle');
+        var sidebar = document.getElementById('tv-sidebar');
+        var overlay = document.querySelector('.tv-sidebar-overlay');
+        if (!toggle || !sidebar || !overlay) return;
+
+        function fermerMenu() {
+            document.body.classList.remove('tv-sidebar-open');
+            toggle.setAttribute('aria-expanded', 'false');
+            toggle.setAttribute('aria-label', 'Ouvrir le menu');
+        }
+        function basculerMenu() {
+            var ouvert = toggle.getAttribute('aria-expanded') !== 'true';
+            document.body.classList.toggle('tv-sidebar-open', ouvert);
+            toggle.setAttribute('aria-expanded', ouvert ? 'true' : 'false');
+            toggle.setAttribute('aria-label', ouvert ? 'Fermer le menu' : 'Ouvrir le menu');
+        }
+        toggle.addEventListener('click', basculerMenu);
+        overlay.addEventListener('click', fermerMenu);
+        sidebar.querySelectorAll('a').forEach(function (lien) {
+            lien.addEventListener('click', fermerMenu);
+        });
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') fermerMenu();
+        });
+        window.addEventListener('resize', function () {
+            if (window.innerWidth > 860) fermerMenu();
+        });
+    })();
+    </script>
 </body>
 </html>

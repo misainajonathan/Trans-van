@@ -425,9 +425,26 @@ class TripController
         return is_scalar($value) ? (string) $value : '';
     }
 
-    private function isAdmin(): bool
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function currentUser(): ?array
     {
         $user = $this->app->get('auth.user');
+        if (is_array($user)) {
+            return $user;
+        }
+
+        if (isset($_SESSION['utilisateur']) && is_array($_SESSION['utilisateur'])) {
+            return $_SESSION['utilisateur'];
+        }
+
+        return null;
+    }
+
+    private function isAdmin(): bool
+    {
+        $user = $this->currentUser();
         $role = is_array($user) ? ($user['role'] ?? null) : null;
 
         return $role === 'administrateur';
@@ -435,7 +452,7 @@ class TripController
 
     private function canManageTrips(): bool
     {
-        $user = $this->app->get('auth.user');
+        $user = $this->currentUser();
         $role = is_array($user) ? ($user['role'] ?? null) : null;
 
         return is_string($role) && in_array($role, ['gestionnaire', 'administrateur'], true);

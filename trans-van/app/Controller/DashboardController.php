@@ -25,14 +25,11 @@ class DashboardController
     public function index(): void
     {
         $query = $this->app->request()->query;
-        $debut = $query['debut'];
-        $fin = $query['fin'];
-        $debut = is_string($debut) && $this->dateValide($debut)
-            ? $debut
-            : date('Y-m-d', strtotime('-30 days'));
-        $fin = is_string($fin) && $this->dateValide($fin)
-            ? $fin
-            : date('Y-m-d');
+        $debutRaw = $this->queryString($query, 'debut');
+        $finRaw = $this->queryString($query, 'fin');
+
+        $debut = $this->dateValide($debutRaw) ? $debutRaw : date('Y-m-d', strtotime('-30 days'));
+        $fin = $this->dateValide($finRaw) ? $finRaw : date('Y-m-d');
 
         $parJour = $this->modele->parJour($debut, $fin);
         $jours = [];
@@ -42,6 +39,8 @@ class DashboardController
             $totaux[] = (int) $ligne['total'];
         }
 
+        $nonce = $this->app->get('csp_nonce');
+
         $this->app->render('dashboard/index', [
             'debut' => $debut,
             'fin' => $fin,
@@ -50,17 +49,31 @@ class DashboardController
             'ca' => array_sum($totaux),
             'jours' => $jours,
             'totaux' => $totaux,
-            'nonce' => (string) $this->app->get('csp_nonce'),
+            'nonce' => is_string($nonce) ? $nonce : '',
         ]);
     }
 
     private function dateValide(string $date): bool
     {
+        if ($date === '') {
+            return false;
+        }
+
         $parsed = DateTimeImmutable::createFromFormat('!Y-m-d', $date);
         $errors = DateTimeImmutable::getLastErrors();
 
         return $parsed !== false
             && ($errors === false || ($errors['warning_count'] === 0 && $errors['error_count'] === 0))
             && $parsed->format('Y-m-d') === $date;
+    }
+
+    /**
+     * @param object $query
+     */
+    private function queryString($query, string $key): string
+    {
+        $value = $query->$key ?? '';
+
+        return is_scalar($value) ? trim((string) $value) : '';
     }
 }
