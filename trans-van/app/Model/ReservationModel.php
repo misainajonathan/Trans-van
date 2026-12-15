@@ -138,10 +138,18 @@ class ReservationModel
         $this->db->beginTransaction();
         try {
             $trip = $this->db->prepare(
-                "SELECT id FROM trajets WHERE id = ? AND statut = 'ouvert'"
+                "SELECT t.capacite - COALESCE((
+                     SELECT SUM(l.quantite)
+                     FROM lignes_reservation l
+                     JOIN reservations r ON r.id = l.reservation_id
+                     WHERE l.trajet_id = t.id AND r.statut <> 'annulee'
+                 ), 0) AS places_restantes
+                 FROM trajets t
+                 WHERE t.id = ? AND t.statut = 'ouvert'"
             );
             $trip->execute([$trajetId]);
-            if ($trip->fetchColumn() === false) {
+            $restantes = $trip->fetchColumn();
+            if ($restantes === false || (int) $restantes < $quantite) {
                 $this->db->rollBack();
                 return false;
             }

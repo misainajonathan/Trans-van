@@ -106,7 +106,7 @@ class ReservationController
             return;
         }
         if (!$this->modele->ajouterLigne($id, $trajetId, $quantite)) {
-            $_SESSION['flash'] = ['erreur', 'Trajet fermé ou introuvable.'];
+            $_SESSION['flash'] = ['erreur', 'Impossible d\'ajouter : trajet fermé ou plus assez de places disponibles.'];
             $this->app->redirect('/reservations/' . $id);
             return;
         }
