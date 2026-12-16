@@ -32,12 +32,40 @@ class ReservationModel
     /**
      * @return list<array<string, mixed>>
      */
-    public function lister(): array
+    public function lister(
+        string $recherche = '',
+        string $statut = '',
+        string $tri = 'id',
+        string $ordre = 'desc'
+    ): array
     {
-        $statement = $this->db->query($this->base . ' GROUP BY r.id ORDER BY r.id DESC');
-        if ($statement === false) {
-            throw new RuntimeException('Impossible de charger les réservations.');
+        $colonnes = [
+            'id' => 'r.id',
+            'client' => 'c.nom',
+            'date' => 'r.cree_le',
+            'statut' => 'r.statut',
+            'total' => 'total',
+        ];
+        $colonne = $colonnes[$tri] ?? 'r.id';
+        $sens = $ordre === 'asc' ? 'ASC' : 'DESC';
+
+        $where = [];
+        $params = [];
+        if ($recherche !== '') {
+            $where[] = '(c.nom LIKE ? OR c.prenom LIKE ?)';
+            $params[] = '%' . $recherche . '%';
+            $params[] = '%' . $recherche . '%';
         }
+        if (in_array($statut, ['brouillon', 'validee', 'terminee', 'annulee'], true)) {
+            $where[] = 'r.statut = ?';
+            $params[] = $statut;
+        }
+
+        $sql = $this->base
+            . ($where !== [] ? ' WHERE ' . implode(' AND ', $where) : '')
+            . " GROUP BY r.id ORDER BY $colonne $sens, r.id DESC";
+        $statement = $this->db->prepare($sql);
+        $statement->execute($params);
 
         return $statement->fetchAll(PDO::FETCH_ASSOC);
     }
@@ -138,10 +166,18 @@ class ReservationModel
         $this->db->beginTransaction();
         try {
             $trip = $this->db->prepare(
-                "SELECT id FROM trajets WHERE id = ? AND statut = 'ouvert'"
+                "SELECT t.capacite - COALESCE((
+                     SELECT SUM(l.quantite)
+                     FROM lignes_reservation l
+                     JOIN reservations r ON r.id = l.reservation_id
+                     WHERE l.trajet_id = t.id AND r.statut <> 'annulee'
+                 ), 0) AS places_restantes
+                 FROM trajets t
+                 WHERE t.id = ? AND t.statut = 'ouvert'"
             );
             $trip->execute([$trajetId]);
-            if ($trip->fetchColumn() === false) {
+            $restantes = $trip->fetchColumn();
+            if ($restantes === false || (int) $restantes < $quantite) {
                 $this->db->rollBack();
                 return false;
             }

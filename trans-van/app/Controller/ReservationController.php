@@ -23,9 +23,30 @@ class ReservationController
 
     public function liste(): void
     {
+        $query = $this->app->request()->query;
+        $recherche = $this->queryString($query, 'q');
+        $statut = strtolower($this->queryString($query, 'statut'));
+        if (!in_array($statut, ['brouillon', 'validee', 'terminee', 'annulee'], true)) {
+            $statut = '';
+        }
+
+        $tri = $this->queryString($query, 'tri');
+        if (!in_array($tri, ['id', 'client', 'date', 'statut', 'total'], true)) {
+            $tri = 'id';
+        }
+
+        $ordre = strtolower($this->queryString($query, 'ordre'));
+        if (!in_array($ordre, ['asc', 'desc'], true)) {
+            $ordre = 'desc';
+        }
+
         $this->app->render('reservations/liste', [
-            'reservations' => $this->modele->lister(),
             'nonce' => $this->cspNonce(),
+            'reservations' => $this->modele->lister($recherche, $statut, $tri, $ordre),
+            'recherche' => $recherche,
+            'statut' => $statut,
+            'tri' => $tri,
+            'ordre' => $ordre,
         ]);
     }
 
@@ -41,17 +62,24 @@ class ReservationController
     {
         $clientId = $this->postInt('client_id');
         $user = $this->currentUser();
-        if ($clientId < 1 || $user === null) {
+        if ($user === null) {
             $this->app->halt(400, 'Client ou utilisateur invalide.');
+            return;
+        }
+        if ($clientId < 1) {
+            $_SESSION['flash'] = ['erreur', 'Choisissez un client.'];
+            $this->app->redirect('/reservations/nouveau');
             return;
         }
 
         $id = $this->modele->creer($clientId, $user['id']);
         if ($id === false) {
-            $this->app->halt(400, 'Client introuvable.');
+            $_SESSION['flash'] = ['erreur', 'Choisissez un client.'];
+            $this->app->redirect('/reservations/nouveau');
             return;
         }
 
+        $_SESSION['flash'] = ['succes', 'Réservation créée.'];
         $this->app->redirect('/reservations/' . $id);
     }
 
@@ -96,13 +124,18 @@ class ReservationController
 
         $quantite = $this->postInt('quantite');
         $trajetId = $this->postInt('trajet_id');
-        if ($quantite < 1 || $trajetId < 1
-            || !$this->modele->ajouterLigne($id, $trajetId, $quantite)
-        ) {
-            $this->app->halt(400, 'Quantité invalide ou trajet fermé/introuvable.');
+        if ($quantite < 1 || $trajetId < 1) {
+            $_SESSION['flash'] = ['erreur', 'Quantité invalide.'];
+            $this->app->redirect('/reservations/' . $id);
+            return;
+        }
+        if (!$this->modele->ajouterLigne($id, $trajetId, $quantite)) {
+            $_SESSION['flash'] = ['erreur', 'Impossible d\'ajouter : trajet fermé ou plus assez de places disponibles.'];
+            $this->app->redirect('/reservations/' . $id);
             return;
         }
 
+        $_SESSION['flash'] = ['succes', 'Ligne ajoutée.'];
         $this->app->redirect('/reservations/' . $id);
     }
 
@@ -126,6 +159,7 @@ class ReservationController
             return;
         }
 
+        $_SESSION['flash'] = ['succes', 'Ligne retirée.'];
         $this->app->redirect('/reservations/' . $id);
     }
 
@@ -157,6 +191,7 @@ class ReservationController
         }
 
         $this->modele->changerStatut($id, $nouveau);
+        $_SESSION['flash'] = ['succes', 'Statut mis à jour.'];
         $this->app->redirect('/reservations/' . $id);
     }
 
@@ -218,5 +253,15 @@ class ReservationController
         $value = $this->app->request()->data->$key;
 
         return is_string($value) || is_int($value) ? (string) $value : '';
+    }
+
+    /**
+     * @param object $query
+     */
+    private function queryString($query, string $key): string
+    {
+        $value = $query->$key ?? '';
+
+        return is_scalar($value) ? trim((string) $value) : '';
     }
 }

@@ -1,18 +1,22 @@
 # Trans-van
 
-Application web de gestion d'une activité de taxi-brousse : comptes et rôles, clients, trajets, réservations et suivi de l'activité. Le projet utilise **FlightPHP**, **PHP**, **SQLite** et les vues du squelette Flight (Twig et quelques vues PHP existantes).
+Application web de gestion d'une activité de taxi-brousse : comptes et rôles, clients, trajets, réservations et suivi de l'activité. Le projet utilise **FlightPHP**, **PHP**, **SQLite**. Les vues sont en PHP simple (clients, réservations, tableau de bord) ou en Twig (trajets, héritées du squelette Flight).
 
 ## État du projet
 
 Déjà en place :
 
 - Authentification par inscription, connexion et déconnexion; les mots de passe sont hachés.
-- Contrôle d'accès par rôle sur les routes de gestion des clients.
-- Gestion des clients : liste paginée, détail, création, modification et suppression logique.
+- Contrôle d'accès par rôle (utilisateur, gestionnaire, administrateur) sur les routes de gestion.
+- Gestion des clients : liste paginée, détail, création, modification, suppression logique et suppression définitive (administrateur).
+- Gestion des trajets : liste et détail publics, création, modification et suppression réservées au gestionnaire et à l'administrateur.
+- Réservations : création avec plusieurs lignes (le prix du trajet est copié dans la ligne), total recalculé à chaque affichage, statuts `brouillon`, `validee`, `terminee` et `annulee`. Un utilisateur ne modifie que ses propres réservations, l'annulation est réservée au gestionnaire et à l'administrateur.
+- Tableau de bord (gestionnaire et administrateur) : réservations du jour, réservations en attente, chiffre d'affaires sur une période choisie et courbe d'évolution.
+- Profil : modification du nom et de l'e-mail, changement de mot de passe avec saisie de l'ancien.
 - Schéma SQLite pour les utilisateurs, clients, catégories, trajets, réservations, lignes de réservation et journal d'actions.
 - Maquettes dans [Maquettes – Trans-van.pdf](Maquettes%20%E2%80%93%20Trans-van.pdf).
 
-À développer : gestion des catégories et des trajets, réservations, tableau de bord, profil et fonctions avancées. Les routes et écrans correspondants ne sont pas encore disponibles.
+À développer : consultation du journal des actions, réinitialisation du mot de passe par e-mail (optionnel).
 
 ## Prérequis
 
@@ -21,6 +25,7 @@ Déjà en place :
 - Extensions PHP `pdo`, `pdo_sqlite` et `json`.
 - Pour installer les dépendances de développement et exécuter PHPUnit : extensions PHP `dom` et `xml`.
 - Facultatif, pour charger les données de démonstration : outil en ligne de commande `sqlite3`.
+- Connexion internet pour afficher la courbe du tableau de bord (bibliothèque Chart.js chargée depuis un CDN).
 
 Vérifier PHP et les extensions :
 
@@ -89,20 +94,36 @@ composer start
 
 Ouvrir [http://localhost:8000](http://localhost:8000). Arrêter le serveur avec `Ctrl+C` dans le terminal.
 
-Routes actuellement disponibles :
+## Routes et droits par rôle
 
-| Adresse | Utilisation |
-|---|---|
-| `/` | Page d'accueil du squelette Flight |
-| `/inscription` | Créer un compte utilisateur |
-| `/connexion` | Se connecter |
-| `POST /deconnexion` | Se déconnecter |
-| `/clients` | Consulter la liste des clients après connexion |
-| `/clients/nouveau` | Ajouter un client après connexion |
-| `/clients/{id}` | Consulter la fiche d'un client |
-| `/clients/{id}/modifier` | Modifier un client |
+| Adresse | Utilisation | Rôles autorisés |
+|---|---|---|
+| `/` | Page d'accueil du squelette Flight | tous |
+| `/inscription`, `/connexion` | Créer un compte, se connecter | tous |
+| `POST /deconnexion` | Se déconnecter | connecté |
+| `/trips`, `/trips/{id}` | Consulter les trajets | tous |
+| `/trips/nouveau`, `/trips/{id}/modifier` | Créer ou modifier un trajet | gestionnaire, administrateur |
+| `POST /trips/{id}/supprimer` | Suppression logique d'un trajet | gestionnaire, administrateur |
+| `POST /trips/{id}/supprimer-definitivement` | Suppression définitive d'un trajet | administrateur |
+| `/clients`, `/clients/{id}` | Liste et fiche d'un client | utilisateur, gestionnaire, administrateur |
+| `/clients/nouveau`, `/clients/{id}/modifier` | Créer ou modifier un client | utilisateur, gestionnaire, administrateur |
+| `POST /clients/{id}/supprimer` | Suppression logique d'un client | gestionnaire, administrateur |
+| `POST /clients/{id}/supprimer-definitivement` | Suppression définitive d'un client | administrateur |
+| `/reservations`, `/reservations/{id}` | Liste et détail d'une réservation | utilisateur, gestionnaire, administrateur |
+| `/reservations/nouveau` | Créer une réservation | utilisateur, gestionnaire, administrateur |
+| `POST /reservations/{id}/lignes` | Ajouter ou retirer une ligne (réservation en brouillon) | propriétaire de la réservation, gestionnaire, administrateur |
+| `POST /reservations/{id}/statut` | Valider (propriétaire), terminer ou annuler (gestionnaire) | selon l'action |
+| `/dashboard` | Tableau de bord | gestionnaire, administrateur |
+| `/profil`, `POST /profil/mot-de-passe` | Modifier son profil et son mot de passe | utilisateur, gestionnaire, administrateur |
 
-La suppression d'un client est réservée aux rôles gestionnaire et administrateur. Les routes `/posts` et `/api/posts` sont des exemples techniques hérités du squelette Flight.
+Les routes `/posts` et `/api/posts` sont des exemples techniques hérités du squelette Flight.
+
+## Fonctionnement et retours à l'utilisateur
+
+- **Messages** : un message de succès (✔) ou d'erreur (✖) s'affiche après chaque action (message « flash » affiché une seule fois).
+- **Formulaires** : la validation est faite côté serveur, les erreurs apparaissent près du champ concerné et la saisie est conservée. Après un envoi valide, une redirection (Post/Redirect/Get) évite le double envoi, et le bouton est désactivé pendant l'envoi.
+- **Navigation** : fil d'Ariane sur les écrans de détail et de formulaire, message avec consigne quand une liste est vide.
+- **Erreurs** : aucune trace technique n'est affichée; les erreurs détaillées vont dans le journal du serveur.
 
 ## Tests et analyse statique
 
@@ -119,7 +140,7 @@ composer check
 
 Si Composer signale `ext-dom` manquante, installer l'extension XML/DOM de la version PHP utilisée, puis relancer `composer install`.
 
-## Utilisateurs 
+## Utilisateurs
 
 admin@transvan.mg
 gestionnaire@transvan.mg
@@ -136,7 +157,7 @@ app/
 ├── Middleware/     Sécurité et autorisations
 ├── Model/          Accès aux données
 ├── config/         Configuration, services et routes
-└── views/          Vues Twig et PHP
+└── views/          Vues PHP et Twig
 migrations/         Migrations SQLite/MySQL appliquées par Runway
 tests/              Tests PHPUnit
 public/             Point d'entrée web (document root)
@@ -150,6 +171,7 @@ Les contrôleurs sont dans `app/Controller/`, les modèles dans `app/Model/`, le
 - **Erreur PDO SQLite** : vérifier que `pdo_sqlite` est activée et que `DB_SQLITE_PATH` correspond à la base locale.
 - **Erreur `ext-dom` pendant `composer install`** : installer l'extension `php-xml` correspondant à la version de PHP.
 - **Port 8000 déjà utilisé** : arrêter l'autre serveur local ou lancer le serveur PHP sur un autre port avec `php -S localhost:8001 -t public`.
+- **Courbe du tableau de bord absente** : elle nécessite internet (Chart.js chargé depuis un CDN).
 
 ## Sécurité
 
