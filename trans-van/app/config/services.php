@@ -16,6 +16,7 @@
 
 use App\Utils\Config;
 use App\Utils\DatabaseFactory;
+use App\Utils\ResetMailer;
 use Dice\Dice;
 use flight\database\SimplePdo;
 use flight\debug\tracy\TracyExtensionLoader;
@@ -130,6 +131,12 @@ if ($savePath !== null && $savePath !== '') {
 $session = new Session($sessionOptions);
 
 // ---------------------------------------------------------------------------
+// Mailer (reset password)
+// ---------------------------------------------------------------------------
+$mailLogFile = $logDir . $ds . 'mail_reset.log';
+$resetMailer = new ResetMailer($mailLogFile, (string) $config->get('mail.driver', 'log'));
+
+// ---------------------------------------------------------------------------
 // Dice + Engine substitutions (required — see Flight DI docs)
 // ---------------------------------------------------------------------------
 $container = new Dice();
@@ -140,6 +147,7 @@ $substitutions = [
     Config::class => $config,
     Environment::class => $twig,
     Session::class => $session,
+    ResetMailer::class => $resetMailer,
 ];
 
 if ($db instanceof SimplePdo) {
@@ -154,6 +162,7 @@ $container = $container->addRule('*', [
 $container = $container->addRule(Config::class, ['shared' => true]);
 $container = $container->addRule(Environment::class, ['shared' => true]);
 $container = $container->addRule(Session::class, ['shared' => true]);
+$container = $container->addRule(ResetMailer::class, ['shared' => true]);
 if ($db instanceof SimplePdo) {
     $container = $container->addRule(SimplePdo::class, ['shared' => true]);
 }

@@ -20,6 +20,7 @@ use App\Utils\DatabaseFactory;
 use flight\Engine;
 use flight\net\Router;
 use App\Controller\ReservationController;
+use App\Controller\PasswordResetController;
 
 return static function (Router $router, Engine $app, Config $config): void {
     $router->group('', function (Router $router) use ($config, $app) {
@@ -136,6 +137,13 @@ return static function (Router $router, Engine $app, Config $config): void {
                 $router->get('/posts', [PostController::class, 'apiIndex']);
                 $router->get('/posts/@id:[0-9]+', [PostController::class, 'apiShow']);
             });
+
+            $router->get('/mot-de-passe-oublie', [PasswordResetController::class, 'showForgotForm']);
+            $router->post('/mot-de-passe-oublie', [PasswordResetController::class, 'sendResetLink'])
+                ->addMiddleware(AuthOriginMiddleware::class);
+            $router->get('/reinitialiser-mot-de-passe', [PasswordResetController::class, 'showResetForm']);
+            $router->post('/reinitialiser-mot-de-passe', [PasswordResetController::class, 'resetPassword'])
+                ->addMiddleware(AuthOriginMiddleware::class);
         }
     }, [SecurityHeadersMiddleware::class]);
 };
